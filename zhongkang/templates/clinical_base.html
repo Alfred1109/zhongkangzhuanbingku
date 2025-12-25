@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}医学临床科研专病数据管理平台{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap-icons.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/clinical_theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom_cursor.css') }}">
+    <style>
+        .clinical-footer {
+            background-color: rgba(58, 78, 122, 0.9);
+            padding: 10px 0;
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 20px;
+            border-top: 1px solid rgba(255, 140, 0, 0.3);
+            width: 100%;
+            backdrop-filter: blur(5px);
+        }
+        .clinical-footer a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .clinical-footer a:hover {
+            color: #FF8C00;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Header -->
+    <header class="clinical-header py-2">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="clinical-brand">
+                        <a href="{{ url_for('index') }}" style="text-decoration: none;">
+                            <span style="color: #FF8C00;">GeniusMedVault</span>
+                        </a>
+                        <span class="clinical-brand-subtitle">医学临床科研专病数据管理平台</span>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    {% if current_user.is_authenticated %}
+                        <div class="d-inline-flex align-items-center">
+                            <a href="{{ url_for('doctor_profile') }}" class="me-2 d-flex align-items-center text-decoration-none">
+                                {% if current_user.avatar %}
+                                <img src="{{ url_for('static', filename='uploads/avatars/' + current_user.avatar) }}" alt="用户头像" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                                {% else %}
+                                <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                    <i class="bi bi-person-fill text-white"></i>
+                                </div>
+                                {% endif %}
+                                <span class="ms-2">
+                            {% if current_user.role == 'admin' %}
+                                管理员
+                            {% else %}
+                                研究者
+                            {% endif %}
+                            ({{ current_user.username }})
+                        </span>
+                            </a>
+                        <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-secondary">退出登录</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="clinical-navbar">
+        <div class="container-fluid">
+            {% if current_user.is_authenticated %}
+                {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}">首页</a> |
+                    <a href="{{ url_for('admin.admin_research_centers') }}">多中心管理</a> |
+                    <a href="{{ url_for('user_management') }}">用户管理</a> |
+                    <a href="{{ url_for('data_sources') }}">数据源</a> |
+                    <a href="{{ url_for('datasets') }}">数据集</a> |
+                    <a href="{{ url_for('admin.standard_modules') }}">标准模块管理</a> |
+                    <a href="{{ url_for('system_config') }}">系统配置</a> |
+                    <a href="{{ url_for('help_center') }}">帮助中心</a> |
+                    <a href="{{ url_for('startup_guide') }}"><i class="bi bi-signpost"></i> 使用引导</a>
+                {% else %}
+                    <a href="{{ url_for('doctor_dashboard') }}">首页</a> |
+                    <a href="{{ url_for('doctor_my_projects') }}">我的项目</a> |
+                    <a href="{{ url_for('doctor_my_datasets') }}">我的数据集</a> |
+                    <a href="{{ url_for('doctor_analysis_tools') }}">分析工具</a> |
+                    <a href="{{ url_for('doctor_export_data') }}">数据导出</a> |
+                    <a href="{{ url_for('doctor_profile') }}">个人资料</a> |
+                    <a href="{{ url_for('help_center') }}">帮助中心</a> |
+                    <a href="{{ url_for('startup_guide') }}"><i class="bi bi-signpost"></i> 使用引导</a>
+                {% endif %}
+            {% endif %}
+            <div class="clinical-search-box">
+                <form class="d-flex">
+                    <input type="text" placeholder="输入检索内容" class="form-control form-control-sm me-2" style="width: 200px;">
+                    <button type="submit" class="btn btn-sm btn-light">检索</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid clinical-main-container">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 col-lg-2 clinical-sidebar">
+                {% block sidebar %}
+                <!-- 提示与消息 -->
+                <div class="clinical-info-box sidebar-box mb-3">
+                    <div class="info-box-title">
+                        <i class="bi bi-bell"></i> 提示与消息
+                    </div>
+                    <div class="info-box-content">
+                        <div class="notification-list">
+                            <div class="notification-item">
+                                <div class="notification-icon"><i class="bi bi-info-circle"></i></div>
+                                <div class="notification-content">
+                                    <div class="notification-title">欢迎使用医学临床科研平台</div>
+                                    <div class="notification-text">您可以创建项目、管理数据集和进行分析</div>
+                                </div>
+                            </div>
+                            <div class="notification-item">
+                                <div class="notification-icon"><i class="bi bi-lightbulb"></i></div>
+                                <div class="notification-content">
+                                    <div class="notification-title">快速开始</div>
+                                    <div class="notification-text">点击"创建新项目"开始您的科研工作</div>
+                                </div>
+                            </div>
+                            <div class="notification-item">
+                                <div class="notification-icon"><i class="bi bi-book"></i></div>
+                                <div class="notification-content">
+                                    <div class="notification-title">阅读文档</div>
+                                    <div class="notification-text">查看使用指南获取更多帮助</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% block custom_sidebar %}{% endblock %}
+                {% endblock %}
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 col-lg-10 clinical-content">
+                <!-- Flash消息显示区域 -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-messages mt-3">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                
+                {% if use_full_width %}
+                    {% block full_width_content %}{% endblock %}
+                {% else %}
+                    <div class="row">
+                        <div class="col-md-8">
+                            {% block content %}{% endblock %}
+                        </div>
+                        <div class="col-md-4">
+                            {% block right_sidebar %}{% endblock %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <footer class="clinical-footer">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col text-center">
+                    <p class="mb-0">备案号：<a href="https://beian.miit.gov.cn/" target="_blank">京ICP备2025125982号-2</a> <span style="margin: 0 8px; color: rgba(255, 140, 0, 0.8);">|</span> <a href="http://www.beian.gov.cn/portal/registerSystemInfo" target="_blank">京公网安备11010502057024号</a> <span style="margin: 0 8px; color: rgba(255, 140, 0, 0.8);">|</span> <small>版本号：{{ version }}</small></p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 先加载jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ url_for('static', filename='js/clinical_theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/cursor_customizer.js') }}"></script>
+    <script>
+        // 获取CSRF令牌的函数
+        function getCsrfToken() {
+            return document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        }
+        
+        // 全局AJAX设置，自动添加CSRF令牌（仅当jQuery可用时）
+        if (typeof jQuery !== 'undefined') {
+            jQuery.ajaxSetup({
+                beforeSend: function(xhr, settings) {
+                    if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) && !this.crossDomain) {
+                        xhr.setRequestHeader("X-CSRFToken", getCsrfToken());
+                    }
+                }
+            });
+        }
+        
+        // 全局错误处理函数
+        window.addEventListener('error', function(event) {
+            // 过滤掉null错误和一些非关键错误
+            if (event.error === null || 
+                (event.error && event.error.message && event.error.message.includes('ResizeObserver loop limit exceeded'))) {
+                // 这些错误通常不影响功能，静默处理
+                return;
+            }
+            
+            console.error('全局JS错误:', event.error);
+            
+            // 防止界面卡死的错误处理
+            if (event.error && event.error.message) {
+                // 记录错误但不打扰用户
+                console.error('错误详情:', event.error.message);
+                console.error('错误位置:', event.filename, '行号:', event.lineno);
+            }
+            
+            // 阻止默认的错误处理，避免浏览器显示错误
+            event.preventDefault();
+        });
+        
+        // Promise rejection处理
+        window.addEventListener('unhandledrejection', function(event) {
+            console.error('未处理的Promise拒绝:', event.reason);
+            
+            // 阻止默认处理
+            event.preventDefault();
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html> 

@@ -1,0 +1,208 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}使用引导 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block content %}
+<div class="content-title">
+    系统使用引导 <i class="bi bi-signpost-fill info-icon"></i>
+</div>
+
+<div class="clinical-info-box mb-4">
+    <div class="info-box-title">
+        <i class="bi bi-stars"></i> 欢迎使用医学临床科研专病数据管理平台
+    </div>
+    <div class="info-box-content">
+        <p>感谢您选择使用医学临床科研专病数据平台！本引导将帮助您快速了解系统的主要功能和使用方法。</p>
+        <p>我们设计了一个简单的步骤引导，帮助您快速上手使用本系统。您可以随时通过顶部菜单的"使用引导"重新访问此页面。</p>
+    </div>
+</div>
+
+<div class="clinical-info-box mb-4">
+    <div class="info-box-title">
+        <i class="bi bi-1-circle"></i> 第一步：熟悉系统界面
+    </div>
+    <div class="info-box-content">
+        <div class="row">
+            <div class="col-md-8">
+                <p>系统界面主要由以下几部分组成：</p>
+                <ul>
+                    <li><strong>顶部导航栏</strong>：包含系统标题和用户信息</li>
+                    <li><strong>主导航菜单</strong>：包含系统的主要功能模块</li>
+                    <li><strong>左侧边栏</strong>：显示通知和快捷操作</li>
+                    <li><strong>主内容区</strong>：显示当前页面的主要内容</li>
+                </ul>
+                <p>根据您的角色（研究者或管理员），您将看到不同的菜单选项和功能。</p>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <i class="bi bi-layout-text-window-reverse" style="font-size: 5rem; color: #3a4e7a;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-info-box mb-4">
+    <div class="info-box-title">
+        <i class="bi bi-2-circle"></i> 第二步：创建或浏览数据集
+    </div>
+    <div class="info-box-content">
+        <div class="row">
+            <div class="col-md-8">
+                <p>数据集是系统的基础，您可以：</p>
+                <ul>
+                    <li>在"我的数据集"页面浏览拥有访问权限的数据集</li>
+                    <li>如需更多数据集，请联系您的科研数据管理员</li>
+                    <li>根据分配的数据集新建项目开展数据采集工作</li>
+                    <li>查看数据集详情和统计信息</li>
+                </ul>
+                <p>创建了研究项目之后，您可以在其中添加、编辑和管理数据记录。
+                    <ul>
+                        <li>在此之前您只可以浏览、分析数据集的数据，以便了解数据情况。</li>
+                    </ul>
+                </p>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <i class="bi bi-table" style="font-size: 5rem; color: #3a4e7a;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-info-box mb-4">
+    <div class="info-box-title">
+        <i class="bi bi-3-circle"></i> 第三步：创建研究项目
+    </div>
+    <div class="info-box-content">
+        <div class="row">
+            <div class="col-md-8">
+                <p>研究项目是组织您的研究工作的方式：</p>
+                <ul>
+                    <li>在"我的项目"页面点击"创建项目"按钮</li>
+                    <li>填写项目名称、描述和选择相关数据集</li>
+                    <li>创建后可以在项目中添加文件、笔记和分析结果</li>
+                    <li>您可以随时编辑和更新项目信息</li>
+                </ul>
+                <p>项目可以帮助您组织管理研究过程中的各种资料和数据。</p>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <i class="bi bi-folder2-open" style="font-size: 5rem; color: #3a4e7a;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-info-box mb-4">
+    <div class="info-box-title">
+        <i class="bi bi-4-circle"></i> 第四步：使用分析工具
+    </div>
+    <div class="info-box-content">
+        <div class="row">
+            <div class="col-md-8">
+                <p>系统提供多种分析工具帮助您理解数据：</p>
+                <ul>
+                    <li>在"分析工具"页面选择要分析的数据集</li>
+                    <li>使用描述性统计工具了解数据分布</li>
+                    <li>创建可视化图表展示数据特征</li>
+                    <li>导出分析结果用于报告和发表</li>
+                </ul>
+                <p>这些工具可以帮助您发现数据中的模式和趋势。</p>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <i class="bi bi-graph-up" style="font-size: 5rem; color: #3a4e7a;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-info-box mb-4">
+    <div class="info-box-title">
+        <i class="bi bi-5-circle"></i> 第五步：导出和分享
+    </div>
+    <div class="info-box-content">
+        <div class="row">
+            <div class="col-md-8">
+                <p>完成分析后，您可以导出和分享结果：</p>
+                <ul>
+                    <li>在"数据导出"页面选择要导出的数据集或分析结果</li>
+                    <li>选择导出格式（CSV、Excel、PDF等）</li>
+                    <li>下载导出文件并分享给同事或用于报告</li>
+                </ul>
+                <p>导出功能让您可以在系统外部使用和分享您的研究成果。</p>
+            </div>
+            <div class="col-md-4">
+                <div class="text-center">
+                    <i class="bi bi-download" style="font-size: 5rem; color: #3a4e7a;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        <i class="bi bi-question-circle"></i> 需要更多帮助？
+    </div>
+    <div class="info-box-content">
+        <p>如果您需要更详细的帮助：</p>
+        <div class="d-flex justify-content-center gap-3 mt-3">
+            <a href="{{ url_for('help_center') }}" class="btn btn-primary">
+                <i class="bi bi-book"></i> 访问帮助中心
+            </a>
+            <a href="mailto:support@zltech.com" class="btn btn-outline-secondary">
+                <i class="bi bi-envelope"></i> 联系技术支持
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.clinical-info-box {
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    margin-bottom: 20px;
+    transition: transform 0.3s ease;
+}
+
+.clinical-info-box:hover {
+    transform: translateY(-3px);
+}
+
+.info-box-title {
+    background-color: #3a4e7a;
+    color: white;
+    padding: 12px 15px;
+    border-radius: 8px 8px 0 0;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+}
+
+.info-box-title i {
+    margin-right: 8px;
+    font-size: 1.2em;
+}
+
+.info-box-content {
+    padding: 15px;
+    background-color: white;
+    border-radius: 0 0 8px 8px;
+}
+
+.btn-primary {
+    background-color: #3a4e7a;
+    border-color: #3a4e7a;
+}
+
+.btn-primary:hover {
+    background-color: #2d3e62;
+    border-color: #2d3e62;
+}
+</style>
+{% endblock %} 

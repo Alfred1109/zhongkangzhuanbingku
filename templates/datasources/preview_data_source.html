@@ -1,0 +1,664 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}预览数据源 - 医学临床科研专病数据管理平台{% endblock %}
+{% set use_full_width = True %}
+{% block extra_css %}
+<style>
+    .preview-container {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 15px;
+        background-color: #f9f9f9;
+        overflow: auto;
+        max-height: 600px;
+    }
+    
+    .preview-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .preview-table th, .preview-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+    }
+    
+    .preview-table th {
+        background-color: #f2f2f2;
+        position: sticky;
+        top: 0;
+    }
+    
+    .preview-table tr:nth-child(even) {
+        background-color: #f9f9f9;
+    }
+    
+    .preview-table tr:hover {
+        background-color: #f0f0f0;
+    }
+    
+    .code-block {
+        background-color: #f5f5f5;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+        font-family: monospace;
+        white-space: pre-wrap;
+        overflow-x: auto;
+    }
+    
+    .file-info {
+        margin-bottom: 15px;
+        padding: 10px;
+        background-color: #e9f7fe;
+        border-left: 4px solid #3498db;
+        border-radius: 4px;
+    }
+    
+    .file-info span {
+        margin-right: 15px;
+        font-size: 0.9rem;
+    }
+    
+    .file-info i {
+        margin-right: 5px;
+        color: #3498db;
+    }
+    
+    .encoding-warning {
+        color: #856404;
+        background-color: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 10px;
+        margin-bottom: 15px;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block full_width_content %}
+<div class="content-title">
+    预览数据源: {{ source.name }} <i class="bi bi-eye info-icon"></i>
+    <a href="{{ url_for('datasources.view_data_source', source_id=source.id) }}" class="float-end btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回数据源详情
+    </a>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        文件信息
+    </div>
+    <div class="info-box-content">
+        <div class="file-info">
+            <span><i class="bi bi-file-earmark"></i>文件名: 
+            {% if source.preview_file_path %}
+                {% if '/' in source.preview_file_path %}
+                    {{ source.preview_file_path.split('/')[-1] }}
+                {% elif '\\' in source.preview_file_path %}
+                    {{ source.preview_file_path.split('\\')[-1] }}
+                {% else %}
+                    {{ source.preview_file_path }}
+                {% endif %}
+            {% else %}
+                未知文件
+            {% endif %}
+            </span>
+            <span><i class="bi bi-code"></i>编码: {{ file_info.encoding }}</span>
+            <span><i class="bi bi-check-circle"></i>编码可信度: {{ file_info.confidence }}</span>
+            <span><i class="bi bi-hdd"></i>文件大小: {{ (file_info.size / 1024)|round(2) }} KB</span>
+            <span><i class="bi bi-card-list"></i>数据类型: {{ source.source_type }}</span>
+            <span><i class="bi bi-filetype-json"></i>数据格式: {{ file_info.format }}</span>
+            {% if preview_data.type == 'table' and preview_data.total_rows %}
+            <span><i class="bi bi-table"></i>总行数: {{ preview_data.total_rows }}</span>
+            {% endif %}
+            {% if file_info.extension %}
+            <span><i class="bi bi-file-earmark-code"></i>文件扩展名: {{ file_info.extension }}</span>
+            {% endif %}
+            {% if file_info.separator %}
+            <span><i class="bi bi-diagram-3"></i>分隔符: "{{ file_info.separator }}"</span>
+            {% endif %}
+        </div>
+        
+        {% if file_info.confidence|float < 0.8 and file_info.encoding != 'binary' %}
+        <div class="encoding-warning">
+            <i class="bi bi-exclamation-triangle-fill"></i> 警告: 文件编码检测可信度较低，预览可能不准确。如果预览内容出现乱码，请尝试手动指定编码格式。
+        </div>
+        {% endif %}
+        
+        <div class="d-flex justify-content-end mb-3">
+            {% if request.view_args.get('file_id') %}
+                <a href="{{ url_for('datasources.download_data_source_file_by_id', file_id=request.view_args.get('file_id')) }}" class="btn btn-primary">
+                    <i class="bi bi-download"></i> 下载文件
+                </a>
+            {% else %}
+                <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary">
+                    <i class="bi bi-download"></i> 下载主文件
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="clinical-info-box mt-3">
+    <div class="info-box-title">
+        数据预览
+        {% if preview_data.type == 'table' %}
+        <span class="badge bg-primary ms-2">表格数据</span>
+        {% elif preview_data.type == 'json' %}
+        <span class="badge bg-success ms-2">JSON数据</span>
+        {% elif preview_data.type == 'xml' %}
+        <span class="badge bg-info ms-2">XML数据</span>
+        {% elif preview_data.type == 'text' %}
+        <span class="badge bg-secondary ms-2">文本数据</span>
+        {% elif preview_data.type == 'html' %}
+        <span class="badge bg-warning ms-2">HTML数据</span>
+        {% elif preview_data.type == 'excel_info' %}
+        <span class="badge bg-warning ms-2">Excel信息</span>
+        {% elif preview_data.type == 'image' %}
+        <span class="badge bg-warning ms-2">图像数据</span>
+        {% elif preview_data.type == 'video' %}
+        <span class="badge bg-warning ms-2">视频数据</span>
+        {% elif preview_data.type == 'audio' %}
+        <span class="badge bg-warning ms-2">音频数据</span>
+        {% elif preview_data.type == 'document' %}
+        <span class="badge bg-warning ms-2">文档数据</span>
+        {% elif preview_data.type == 'binary' %}
+        <span class="badge bg-danger ms-2">二进制数据</span>
+        {% elif preview_data.type == 'error' %}
+        <span class="badge bg-danger ms-2">预览错误</span>
+        {% endif %}
+    </div>
+    <div class="info-box-content">
+        {% if error_message %}
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle-fill"></i> {{ error_message }}
+        </div>
+        {% endif %}
+        
+        <div class="preview-container">
+            {% if preview_data.type == 'table' %}
+                {% if preview_data.headers and preview_data.rows %}
+                {% if preview_data.sheets %}
+                <div class="mb-3">
+                    <label for="sheetSelector" class="form-label">Excel工作表:</label>
+                    <form action="{{ request.path }}" method="get" class="d-flex">
+                        <select id="sheetSelector" name="sheet" class="form-select me-2" style="max-width: 300px;">
+                            {% for sheet in preview_data.sheets %}
+                            <option value="{{ sheet }}" {% if preview_data.current_sheet == sheet %}selected{% endif %}>{{ sheet }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary">切换工作表</button>
+                        
+                        {% if request.view_args.get('file_id') %}
+                        <input type="hidden" name="file_id" value="{{ request.view_args.get('file_id') }}">
+                        {% endif %}
+                        {% if request.view_args.get('source_id') %}
+                        <input type="hidden" name="source_id" value="{{ request.view_args.get('source_id') }}">
+                        {% endif %}
+                    </form>
+                </div>
+                {% endif %}
+                <table class="preview-table">
+                    <thead>
+                        <tr>
+                            {% for header in preview_data.headers %}
+                            <th>{{ header }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in preview_data.rows %}
+                        <tr>
+                            {% for cell in row %}
+                            <td>{{ cell }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="text-center mt-3 text-muted">
+                    <small>显示前 {{ preview_data.rows|length }} 行数据 (总计 {{ preview_data.total_rows|default(preview_data.rows|length) }} 行, {{ preview_data.total_columns|default(preview_data.headers|length) }} 列)</small>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 表格数据为空或无法解析
+                </div>
+                {% endif %}
+            
+            {% elif preview_data.type == 'json' %}
+                <div class="code-block">{{ preview_data.content }}</div>
+                {% if preview_data.content|length == 10000 %}
+                <div class="text-center mt-3 text-muted">
+                    <small>显示部分JSON内容，完整内容请下载文件查看</small>
+                </div>
+                {% endif %}
+            
+            {% elif preview_data.type == 'xml' %}
+                <div class="code-block">{{ preview_data.content }}</div>
+                {% if preview_data.content|length == 10000 %}
+                <div class="text-center mt-3 text-muted">
+                    <small>显示部分XML内容，完整内容请下载文件查看</small>
+                </div>
+                {% endif %}
+            
+            {% elif preview_data.type == 'text' %}
+                <div class="code-block">{{ preview_data.content }}</div>
+                {% if preview_data.content|length == 10000 %}
+                <div class="text-center mt-3 text-muted">
+                    <small>显示部分文本内容，完整内容请下载文件查看</small>
+                </div>
+                {% endif %}
+                {% if preview_data.note %}
+                <div class="alert alert-info mt-3">
+                    <i class="bi bi-info-circle"></i> {{ preview_data.note }}
+                </div>
+                {% endif %}
+
+            {% elif preview_data.type == 'html' %}
+                <div class="code-block">{{ preview_data.content }}</div>
+                {% if preview_data.content|length == 10000 %}
+                <div class="text-center mt-3 text-muted">
+                    <small>显示部分HTML内容，完整内容请下载文件查看</small>
+                </div>
+                {% endif %}
+            
+            {% elif preview_data.type == 'excel_info' %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-file-earmark-excel"></i> {{ preview_data.message }}
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        Excel文件内部结构
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group">
+                            {% for file_name in preview_data.file_list %}
+                            <li class="list-group-item">{{ file_name }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% if preview_data.file_list|length == 20 %}
+                        <div class="text-center mt-3">
+                            <small class="text-muted">显示前20个内部文件...</small>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary">
+                        <i class="bi bi-download"></i> 下载Excel文件
+                    </a>
+                </div>
+
+            {% elif preview_data.type == 'image' %}
+                <div class="text-center">
+                    <div class="image-preview-container">
+                        {% if request.view_args.get('file_id') %}
+                        <img src="{{ url_for('datasources.download_data_source_file_by_id', file_id=request.view_args.get('file_id'), preview='true') }}?t={{ range(1000000, 9999999) | random }}" 
+                             class="img-fluid" alt="图像预览" 
+                             style="max-height: 500px; max-width: 100%; border: 1px solid #ddd; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                        {% else %}
+                        <img src="{{ url_for('datasources.download_data_source_main_file', source_id=source.id, preview='true') }}?t={{ range(1000000, 9999999) | random }}" 
+                             class="img-fluid" alt="图像预览" 
+                             style="max-height: 500px; max-width: 100%; border: 1px solid #ddd; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                        {% endif %}
+                    </div>
+                    
+                    <!-- 图像加载错误提示区域 -->
+                    <div id="imageErrorContainer" class="mt-3" style="display:none;">
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle-fill"></i> 
+                            <span id="imageErrorMessage">图像加载中，请稍候...</span>
+                        </div>
+                    </div>
+                    
+                    {% if preview_data.file_size_mb > 5 %}
+                    <div class="alert alert-info mt-3">
+                        <i class="bi bi-info-circle"></i> 图像文件较大 ({{ preview_data.file_size_mb }}MB)，加载可能较慢
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-3">
+                        {% if request.view_args.get('file_id') %}
+                        <a href="{{ url_for('datasources.download_data_source_file_by_id', file_id=request.view_args.get('file_id')) }}" class="btn btn-primary">
+                            <i class="bi bi-download"></i> 下载图像文件
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary">
+                            <i class="bi bi-download"></i> 下载图像文件
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            
+            {% elif preview_data.type == 'video' %}
+                <div class="text-center">
+                    <div class="ratio ratio-16x9">
+                        <video controls autoplay preload="auto">
+                            {% if request.view_args.get('file_id') %}
+                            <source src="{{ url_for('datasources.download_data_source_file_by_id', file_id=request.view_args.get('file_id'), preview='true') }}" type="video/{{ preview_data.file_extension|default('mp4') }}">
+                            {% else %}
+                            <source src="{{ url_for('datasources.download_data_source_main_file', source_id=source.id, preview='true') }}" type="video/{{ preview_data.file_extension|default('mp4') }}">
+                            {% endif %}
+                            您的浏览器不支持视频预览。
+                        </video>
+                    </div>
+                    <!-- 视频加载错误提示区域 -->
+                    <div id="videoErrorContainer" class="mt-3" style="display:none;">
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle-fill"></i> 
+                            <span id="videoErrorMessage">视频加载中，请稍候...</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        {% if request.view_args.get('file_id') %}
+                        <a href="{{ url_for('datasources.download_data_source_file_by_id', file_id=request.view_args.get('file_id')) }}" class="btn btn-primary">
+                            <i class="bi bi-download"></i> 下载视频文件
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary">
+                            <i class="bi bi-download"></i> 下载视频文件
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            
+            {% elif preview_data.type == 'audio' %}
+                <div class="text-center">
+                    <audio controls class="w-100">
+                        {% if request.view_args.get('file_id') %}
+                        <source src="{{ url_for('datasources.download_data_source_file_by_id', file_id=request.view_args.get('file_id')) }}" type="audio/{{ preview_data.file_extension }}">
+                        {% else %}
+                        <source src="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" type="audio/{{ preview_data.file_extension }}">
+                        {% endif %}
+                        您的浏览器不支持音频预览。
+                    </audio>
+                    <div class="mt-3">
+                        {% if request.view_args.get('file_id') %}
+                        <a href="{{ url_for('datasources.download_data_source_file_by_id', file_id=request.view_args.get('file_id')) }}" class="btn btn-primary">
+                            <i class="bi bi-download"></i> 下载音频文件
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary">
+                            <i class="bi bi-download"></i> 下载音频文件
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            
+            {% elif preview_data.type == 'document' %}
+                <div class="alert alert-info">
+                    <i class="bi bi-file-earmark-text"></i> 文档文件需要专用软件查看
+                </div>
+                <div class="text-center">
+                    <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary mt-3">
+                        <i class="bi bi-download"></i> 下载文档文件
+                    </a>
+                </div>
+            
+            {% elif preview_data.type == 'binary' %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-file-earmark-binary"></i> {{ preview_data.message }}
+                </div>
+                <div class="text-center">
+                    <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary mt-3">
+                        <i class="bi bi-download"></i> 下载文件
+                    </a>
+                </div>
+            
+            {% elif preview_data.type == 'error' %}
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle-fill"></i> {{ preview_data.message }}
+                </div>
+            
+            {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-question-circle"></i> 未知数据类型，无法预览
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if preview_data.type == 'table' %}
+<div class="clinical-info-box mt-3">
+    <div class="info-box-title">
+        数据统计信息
+    </div>
+    <div class="info-box-content">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">列数</h5>
+                        <p class="card-text">{{ preview_data.headers|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">预览行数</h5>
+                        <p class="card-text">{{ preview_data.rows|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">数据格式</h5>
+                        <p class="card-text">{{ source.format }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    $(document).ready(function() {
+        // 添加表格滚动提示
+        var $previewContainer = $('.preview-container');
+        if ($previewContainer.prop('scrollHeight') > $previewContainer.prop('clientHeight')) {
+            // 如果内容超出容器高度，显示提示
+            $previewContainer.append('<div class="text-center mt-2"><small class="text-muted">提示：可滚动查看更多数据</small></div>');
+        }
+        
+        // 处理图像加载
+        var imagePreview = document.querySelector('.image-preview-container img');
+        if (imagePreview) {
+            var $errorContainer = $('#imageErrorContainer');
+            var $errorMessage = $('#imageErrorMessage');
+            var imageRetries = 0;
+            var maxRetries = 2;
+            var loadTimeout = null;
+            
+            // 初始显示加载中
+            $errorContainer.show();
+            $errorMessage.text('图像加载中，请稍候...');
+            
+            function tryLoadImage() {
+                if (imageRetries >= maxRetries) {
+                    console.log('图像加载重试次数已达上限');
+                    $errorMessage.html('图像加载失败，请尝试下载后查看。<br>可能是文件格式不受支持、文件损坏或网络问题。');
+                    $errorContainer.find('.alert').removeClass('alert-warning').addClass('alert-danger');
+                    return;
+                }
+                
+                imageRetries++;
+                console.log('尝试重新加载图像，第' + imageRetries + '次');
+                $errorMessage.text('图像加载中，正在尝试第 ' + imageRetries + ' 次加载...');
+                
+                // 重新加载图像，添加时间戳防止缓存
+                var originalSrc = imagePreview.src;
+                var newSrc = originalSrc + (originalSrc.indexOf('?') > 0 ? '&' : '?') + 't=' + new Date().getTime();
+                imagePreview.src = newSrc;
+            }
+            
+            // 图像加载成功
+            imagePreview.addEventListener('load', function() {
+                console.log('图像加载成功');
+                $errorContainer.hide();
+                
+                // 清除超时检测
+                if (loadTimeout) {
+                    clearTimeout(loadTimeout);
+                }
+            });
+            
+            // 图像加载失败
+            imagePreview.addEventListener('error', function() {
+                console.log('图像加载失败');
+                
+                // 尝试重新加载
+                if (imageRetries < maxRetries) {
+                    tryLoadImage();
+                } else {
+                    $errorMessage.html('图像加载失败，请尝试下载后查看。<br>可能是文件格式不受支持、文件损坏或网络问题。');
+                    $errorContainer.find('.alert').removeClass('alert-warning').addClass('alert-danger');
+                }
+            });
+            
+            // 设置超时检测，5秒后如果图片仍未加载，尝试重新加载
+            loadTimeout = setTimeout(function() {
+                if (!imagePreview.complete && imageRetries < maxRetries) {
+                    console.log('图像加载缓慢，尝试重新加载');
+                    $errorMessage.text('图像加载缓慢，正在尝试重新加载...');
+                    tryLoadImage();
+                } else if (!imagePreview.complete) {
+                    // 如果已经重试过但仍然无法加载
+                    $errorMessage.html('图像加载超时，请尝试下载后查看。<br>可能是网络连接问题或文件过大。');
+                    $errorContainer.find('.alert').removeClass('alert-warning').addClass('alert-danger');
+                }
+            }, 5000);
+        }
+        
+        // 处理视频播放器加载
+        var videoPlayer = document.querySelector('video');
+        if (videoPlayer) {
+            // 获取错误提示容器
+            var $errorContainer = $('#videoErrorContainer');
+            var $errorMessage = $('#videoErrorMessage');
+            
+            // 显示加载中状态
+            $errorContainer.show();
+            $errorMessage.text('视频加载中，请稍候...');
+            
+            // 添加额外的视频格式支持信息
+            console.log('检测到视频播放器，尝试加载视频');
+            
+            // 如果视频不能正常播放，尝试动态创建新的视频元素替换原有元素
+            var videoRetries = 0;
+            var maxRetries = 2;
+            var loadTimeout = null;
+            
+            function tryLoadVideo() {
+                if (videoRetries >= maxRetries) {
+                    console.log('视频加载重试次数已达上限');
+                    $errorMessage.html('视频加载失败，请尝试下载后查看。<br>可能是浏览器不支持该视频格式（特别是AVI格式）或文件损坏。');
+                    $errorContainer.find('.alert').removeClass('alert-warning').addClass('alert-danger');
+                    return;
+                }
+                
+                videoRetries++;
+                console.log('尝试重新加载视频，第' + videoRetries + '次');
+                $errorMessage.text('视频加载中，正在尝试第 ' + videoRetries + ' 次加载...');
+                
+                // 获取原始视频源
+                var sources = videoPlayer.getElementsByTagName('source');
+                if (sources.length > 0) {
+                    var originalSrc = sources[0].src;
+                    var originalType = sources[0].type;
+                    
+                    // 清除当前视频
+                    videoPlayer.pause();
+                    videoPlayer.removeAttribute('src');
+                    videoPlayer.load();
+                    
+                    // 添加源并重新加载
+                    setTimeout(function() {
+                        var newSource = document.createElement('source');
+                        newSource.src = originalSrc + '&t=' + new Date().getTime(); // 添加时间戳防止缓存
+                        newSource.type = originalType;
+                        
+                        videoPlayer.appendChild(newSource);
+                        videoPlayer.load();
+                        videoPlayer.play().catch(function(error) {
+                            console.log('视频播放失败:', error);
+                        });
+                    }, 500);
+                }
+            }
+            
+            // 当视频元数据加载完成后确保视频适应容器
+            videoPlayer.addEventListener('loadedmetadata', function() {
+                console.log('视频元数据加载完成');
+                // 隐藏加载提示
+                $errorContainer.hide();
+                
+                if (videoPlayer.readyState >= 1) {
+                    videoPlayer.play().catch(function(error) {
+                        console.log('自动播放失败:', error);
+                        // 可能是浏览器政策阻止了自动播放
+                        $errorMessage.text('浏览器阻止了自动播放，请点击视频开始播放');
+                        $errorContainer.show();
+                    });
+                }
+                
+                // 清除超时检测
+                if (loadTimeout) {
+                    clearTimeout(loadTimeout);
+                }
+            });
+            
+            // 处理视频加载错误
+            videoPlayer.addEventListener('error', function(e) {
+                console.log('视频加载失败', e);
+                
+                // 尝试重新加载
+                if (videoRetries < maxRetries) {
+                    tryLoadVideo();
+                } else {
+                    // 如果重试后仍然失败，显示错误信息
+                    $errorMessage.html('视频加载失败，请尝试下载后查看。<br>可能是浏览器不支持该视频格式（特别是AVI格式）或文件损坏。');
+                    $errorContainer.find('.alert').removeClass('alert-warning').addClass('alert-danger');
+                }
+            });
+            
+            // 处理视频可以播放事件
+            videoPlayer.addEventListener('canplay', function() {
+                console.log('视频可以播放了');
+                $errorContainer.hide();
+                
+                // 清除超时检测
+                if (loadTimeout) {
+                    clearTimeout(loadTimeout);
+                }
+            });
+            
+            // 如果5秒后视频仍未播放，尝试重新加载
+            loadTimeout = setTimeout(function() {
+                if (videoPlayer.readyState < 3 && videoRetries < maxRetries) {
+                    console.log('视频加载缓慢，尝试重新加载');
+                    $errorMessage.text('视频加载缓慢，正在尝试重新加载...');
+                    tryLoadVideo();
+                } else if (videoPlayer.readyState < 3) {
+                    // 如果已经重试过但仍然无法加载
+                    $errorMessage.html('视频加载超时，请尝试下载后查看。<br>可能是网络连接问题或文件过大。');
+                    $errorContainer.find('.alert').removeClass('alert-warning').addClass('alert-danger');
+                }
+            }, 5000);
+            
+            // 确保视频加载
+            if (videoPlayer.readyState === 0) {
+                videoPlayer.load();
+            }
+        }
+    });
+</script>
+{% endblock %} 

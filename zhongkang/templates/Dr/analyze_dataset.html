@@ -1,0 +1,1238 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}数据集分析 - {{ dataset.name }} - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block custom_sidebar %}
+<!-- 分析工具 -->
+<div class="clinical-info-box sidebar-box">
+                <div class="info-box-title">
+                    <i class="bi bi-tools"></i> 分析工具
+                </div>
+                <div class="info-box-content">
+                    <div class="analysis-tools-list">
+                        <div class="tool-category">
+                            <div class="category-header">
+                                <i class="bi bi-graph-up"></i> 统计分析
+                            </div>
+                            <div class="tool-item active" data-tool="descriptive">
+                                <i class="bi bi-clipboard-data"></i> 描述性统计
+                            </div>
+                            <div class="tool-item" data-tool="hypothesis">
+                                <i class="bi bi-123"></i> 假设检验
+                            </div>
+                            <div class="tool-item" data-tool="correlation">
+                                <i class="bi bi-arrow-down-up"></i> 相关性分析
+                            </div>
+                        </div>
+                        
+                        <div class="tool-category">
+                            <div class="category-header">
+                                <i class="bi bi-file-medical"></i> 临床分析
+                            </div>
+                            <div class="tool-item" data-tool="survival">
+                                <i class="bi bi-activity"></i> 生存分析
+                            </div>
+                            <div class="tool-item" data-tool="risk">
+                                <i class="bi bi-shield-check"></i> 风险评估
+                            </div>
+                        </div>
+                        
+                        <div class="tool-category">
+                            <div class="category-header">
+                                <i class="bi bi-pie-chart"></i> 可视化
+                            </div>
+                            <div class="tool-item" data-tool="charts">
+                                <i class="bi bi-bar-chart"></i> 图表生成
+                            </div>
+                            <div class="tool-item" data-tool="reports">
+                                <i class="bi bi-file-earmark-text"></i> 分析报告
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+{% endblock %}
+        
+{% block right_sidebar %}
+            <!-- 描述性统计工具面板 -->
+            <div class="tool-panel active" id="descriptive-panel">
+    <div class="clinical-info-box sidebar-box">
+                    <div class="info-box-title">
+                        <i class="bi bi-clipboard-data"></i> 描述性统计
+                    </div>
+                    <div class="info-box-content">
+                        <div class="tool-description">
+                            <p>描述性统计工具可帮助您计算并可视化数据集中变量的基本统计信息，包括均值、中位数、标准差、四分位数等。</p>
+                        </div>
+                        
+                        <form class="analysis-form" id="descriptiveForm">
+                            <input type="hidden" name="dataset_id" value="{{ dataset.id }}">
+                            <input type="hidden" name="analysis_type" value="descriptive">
+                            
+                            <div class="form-group">
+                                <label>选择变量</label>
+                                <div class="variables-container" id="variables-container">
+                                    <div class="loading-variables">
+                                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                            <span class="visually-hidden">加载中...</span>
+                                        </div>
+                                        <span class="ms-2">正在加载变量...</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>统计选项</label>
+                                <div class="option-selectors">
+                                    <label><input type="checkbox" name="stats" value="mean" checked> 均值</label>
+                                    <label><input type="checkbox" name="stats" value="median" checked> 中位数</label>
+                                    <label><input type="checkbox" name="stats" value="sd" checked> 标准差</label>
+                                    <label><input type="checkbox" name="stats" value="min" checked> 最小值</label>
+                                    <label><input type="checkbox" name="stats" value="max" checked> 最大值</label>
+                                    <label><input type="checkbox" name="stats" value="q1"> 第一四分位数</label>
+                                    <label><input type="checkbox" name="stats" value="q3"> 第三四分位数</label>
+                                    <label><input type="checkbox" name="stats" value="skewness"> 偏度</label>
+                                    <label><input type="checkbox" name="stats" value="kurtosis"> 峰度</label>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>可视化选项</label>
+                                <div class="option-selectors">
+                                    <label><input type="checkbox" name="visualize" value="histogram" checked> 直方图</label>
+                                    <label><input type="checkbox" name="visualize" value="boxplot" checked> 箱线图</label>
+                                    <label><input type="checkbox" name="visualize" value="density"> 密度图</label>
+                                </div>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="submit" class="clinical-button">
+                                    <i class="bi bi-play-fill"></i> 生成统计结果
+                                </button>
+                                <button type="button" class="clinical-button secondary" id="resetBtn">
+                                    <i class="bi bi-arrow-counterclockwise"></i> 重置
+                                </button>
+                            </div>
+                        </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- 顶部导航栏 -->
+<div class="top-navigation">
+    <div class="top-nav-left">
+        <div class="content-title">
+            数据集分析 <i class="bi bi-graph-up"></i>
+        </div>
+    </div>
+    <div class="top-nav-right">
+        <a href="{{ url_for('doctor_view_dataset', dataset_id=dataset.id) }}" class="back-button">
+            <i class="bi bi-arrow-left"></i> 返回数据集详情
+        </a>
+    </div>
+</div>
+
+<!-- 主内容区域 -->
+<div class="analysis-dataset-container">
+    <!-- 数据集基本信息 -->
+    <div class="clinical-info-box mb-4">
+        <div class="info-box-title">
+            <i class="bi bi-database"></i> 数据集信息
+        </div>
+        <div class="info-box-content">
+            <div class="dataset-header">
+                <div class="dataset-title">
+                    <h2>{{ dataset.name }}</h2>
+                    <span class="dataset-version">v{{ dataset.version }}</span>
+                </div>
+                <div class="dataset-meta">
+                    <div class="meta-item">
+                        <i class="bi bi-calendar3"></i>
+                        <span>创建日期: {{ dataset.created_at.strftime('%Y-%m-%d') }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="bi bi-person"></i>
+                        <span>创建者: {{ dataset.creator.username if dataset.creator else '未知' }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="bi bi-files"></i>
+                        <span>数据量: {{ dataset.size if dataset.size else '0' }} 条</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 结果预览区域 -->
+    <div class="clinical-info-box">
+        <div class="info-box-title">
+            <i class="bi bi-bar-chart-line"></i> 分析结果预览
+        </div>
+        <div class="info-box-content">
+                        <div class="result-preview" id="result-preview">
+                            <div class="result-placeholder">
+                                <i class="bi bi-bar-chart-line"></i>
+                                <p>统计结果将显示在这里</p>
+                    <p class="text-muted">请在右侧设置分析参数并点击"生成统计结果"按钮</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+    <!-- 隐藏的工具面板，仅用于非侧边栏模式 -->
+    <div class="d-none">
+            <!-- 假设检验工具面板 -->
+            <div class="tool-panel" id="hypothesis-panel">
+                <div class="clinical-info-box">
+                    <div class="info-box-title">
+                        <i class="bi bi-123"></i> 假设检验
+                    </div>
+                    <div class="info-box-content">
+                        <div class="tool-description">
+                            <p>假设检验工具可帮助您进行各种统计检验，包括t检验、卡方检验、方差分析等。</p>
+                        </div>
+                        
+                        <div class="coming-soon">
+                            <i class="bi bi-tools"></i>
+                            <p>此功能正在开发中，敬请期待...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 相关性分析工具面板 -->
+            <div class="tool-panel" id="correlation-panel">
+                <div class="clinical-info-box">
+                    <div class="info-box-title">
+                        <i class="bi bi-arrow-down-up"></i> 相关性分析
+                    </div>
+                    <div class="info-box-content">
+                        <div class="tool-description">
+                            <p>相关性分析工具可帮助您分析变量之间的相关关系，包括Pearson相关系数、Spearman相关系数等。</p>
+                        </div>
+                        
+                        <div class="coming-soon">
+                            <i class="bi bi-tools"></i>
+                            <p>此功能正在开发中，敬请期待...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 生存分析工具面板 -->
+            <div class="tool-panel" id="survival-panel">
+                <div class="clinical-info-box">
+                    <div class="info-box-title">
+                        <i class="bi bi-activity"></i> 生存分析
+                    </div>
+                    <div class="info-box-content">
+                        <div class="tool-description">
+                            <p>生存分析工具可帮助您分析时间-事件数据，进行Kaplan-Meier分析、Cox比例风险回归等。</p>
+                        </div>
+                        
+                        <div class="coming-soon">
+                            <i class="bi bi-tools"></i>
+                            <p>此功能正在开发中，敬请期待...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 风险评估工具面板 -->
+            <div class="tool-panel" id="risk-panel">
+                <div class="clinical-info-box">
+                    <div class="info-box-title">
+                        <i class="bi bi-shield-check"></i> 风险评估
+                    </div>
+                    <div class="info-box-content">
+                        <div class="tool-description">
+                            <p>风险评估工具可帮助您构建和验证风险预测模型，评估患者风险等级。</p>
+                        </div>
+                        
+                        <div class="coming-soon">
+                            <i class="bi bi-tools"></i>
+                            <p>此功能正在开发中，敬请期待...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 图表生成工具面板 -->
+            <div class="tool-panel" id="charts-panel">
+                <div class="clinical-info-box">
+                    <div class="info-box-title">
+                        <i class="bi bi-bar-chart"></i> 图表生成
+                    </div>
+                    <div class="info-box-content">
+                        <div class="tool-description">
+                            <p>图表生成工具可帮助您创建各种可视化图表，包括柱状图、折线图、散点图等。</p>
+                        </div>
+                        
+                        <div class="coming-soon">
+                            <i class="bi bi-tools"></i>
+                            <p>此功能正在开发中，敬请期待...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 分析报告工具面板 -->
+            <div class="tool-panel" id="reports-panel">
+                <div class="clinical-info-box">
+                    <div class="info-box-title">
+                        <i class="bi bi-file-earmark-text"></i> 分析报告
+                    </div>
+                    <div class="info-box-content">
+                        <div class="tool-description">
+                            <p>分析报告工具可帮助您生成综合性分析报告，包含各种统计分析结果和可视化图表。</p>
+                        </div>
+                        
+                        <div class="coming-soon">
+                            <i class="bi bi-tools"></i>
+                            <p>此功能正在开发中，敬请期待...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 分析数据集容器 */
+.analysis-dataset-container {
+    padding: 20px;
+}
+
+/* 数据集标题区域 */
+.dataset-header {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.dataset-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dataset-title h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    color: #333;
+}
+
+.dataset-version {
+    padding: 3px 10px;
+    border-radius: 15px;
+    font-size: 14px;
+    font-weight: 500;
+    background-color: #f0f7ff;
+    color: #4a89dc;
+}
+
+.dataset-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #555;
+    font-size: 14px;
+}
+
+.meta-item i {
+    color: #4a89dc;
+}
+
+/* 分析工具列表 */
+.analysis-tools-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.tool-category {
+    margin-bottom: 15px;
+}
+
+.category-header {
+    font-weight: 500;
+    color: #333;
+    padding: 8px 0;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.category-header i {
+    color: #4a89dc;
+}
+
+.tool-item {
+    padding: 8px 12px;
+    margin-bottom: 5px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tool-item:hover {
+    background-color: #f0f7ff;
+}
+
+.tool-item.active {
+    background-color: #4a89dc;
+    color: white;
+}
+
+.tool-item.active i {
+    color: white;
+}
+
+.tool-item i {
+    color: #4a89dc;
+}
+
+/* 工具面板 */
+.tool-panel {
+    display: none;
+}
+
+.tool-panel.active {
+    display: block;
+}
+
+.tool-description {
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #eee;
+}
+
+/* 表单样式 */
+.analysis-form {
+    margin-bottom: 30px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #333;
+}
+
+.variables-container {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 10px;
+    background-color: #f9f9f9;
+}
+
+.variable-category {
+    font-weight: 500;
+    color: #555;
+    margin-top: 10px;
+    margin-bottom: 5px;
+}
+
+.variable-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.variable-selector label {
+    margin-bottom: 0;
+    font-weight: normal;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.option-selectors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+/* 结果预览区域 */
+.result-preview {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    min-height: 500px;
+    padding: 20px;
+    background-color: #f9f9f9;
+}
+
+.result-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 460px;
+    color: #999;
+    text-align: center;
+}
+
+.result-placeholder i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    color: #ddd;
+}
+
+/* 功能开发中提示 */
+.coming-soon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    color: #888;
+}
+
+.coming-soon i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    color: #ccc;
+}
+
+/* 加载中状态 */
+.loading-variables {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #666;
+}
+
+/* 分析结果样式 */
+.analysis-result {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.result-section {
+    background-color: white;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.result-section-title {
+    font-size: 18px;
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.result-table-container {
+    margin-bottom: 20px;
+}
+
+.result-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.result-table th, .result-table td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+.result-table th {
+    background-color: #f8f9fa;
+    font-weight: 500;
+}
+
+.chart-container {
+    margin-top: 20px;
+    height: 300px;
+}
+
+/* 错误状态 */
+.analysis-error {
+    text-align: center;
+    padding: 30px;
+    color: #dc3545;
+}
+
+.analysis-error i {
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+
+.error-details {
+    margin-top: 15px;
+    padding: 10px;
+    background-color: #f8d7da;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+/* 侧边栏样式 */
+.sidebar-box {
+    margin-bottom: 15px;
+}
+
+.sidebar-box .info-box-content {
+    padding: 0.75rem;
+}
+
+.sidebar-box .option-selectors {
+        flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar-box .form-group {
+    margin-bottom: 15px;
+}
+
+.sidebar-box .variables-container {
+    max-height: 150px;
+}
+
+.sidebar-box .tool-description p {
+    font-size: 0.85rem;
+}
+
+/* 主内容区域全宽 */
+@media (min-width: 992px) {
+    .analysis-dataset-container {
+        width: 100%;
+    }
+}
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 获取数据集ID
+    const datasetId = '{{ dataset.id }}';
+    
+    // 加载数据集变量
+    loadDatasetVariables(datasetId);
+    
+    // 工具切换
+    const toolItems = document.querySelectorAll('.tool-item');
+    const toolPanels = document.querySelectorAll('.tool-panel');
+    
+    toolItems.forEach(item => {
+        item.addEventListener('click', function() {
+            const toolId = this.getAttribute('data-tool');
+            
+            // 移除所有活动状态
+            toolItems.forEach(item => item.classList.remove('active'));
+            toolPanels.forEach(panel => panel.classList.remove('active'));
+            
+            // 添加活动状态
+            this.classList.add('active');
+            document.getElementById(toolId + '-panel').classList.add('active');
+            
+            // 更新主内容区标题
+            updateContentTitle(toolId);
+        });
+    });
+    
+    // 重置按钮
+    const resetBtn = document.getElementById('resetBtn');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function() {
+            const form = document.getElementById('descriptiveForm');
+            if (form) {
+                form.reset();
+                
+                // 重置结果预览区域
+                const resultPreview = document.getElementById('result-preview');
+                if (resultPreview) {
+                    resultPreview.innerHTML = `
+                        <div class="result-placeholder">
+                            <i class="bi bi-bar-chart-line"></i>
+                            <p>统计结果将显示在这里</p>
+                            <p class="text-muted">请在右侧设置分析参数并点击"生成统计结果"按钮</p>
+                        </div>
+                    `;
+                }
+            }
+        });
+    }
+    
+    // 表单提交
+    const descriptiveForm = document.getElementById('descriptiveForm');
+    if (descriptiveForm) {
+        descriptiveForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // 获取表单数据
+            const formData = new FormData(this);
+            const variables = [];
+            const stats = [];
+            const visualize = [];
+            
+            // 收集选中的变量
+            document.querySelectorAll('input[name="variables"]:checked').forEach(input => {
+                variables.push(input.value);
+            });
+            
+            // 收集选中的统计指标
+            document.querySelectorAll('input[name="stats"]:checked').forEach(input => {
+                stats.push(input.value);
+            });
+            
+            // 收集选中的可视化选项
+            document.querySelectorAll('input[name="visualize"]:checked').forEach(input => {
+                visualize.push(input.value);
+            });
+            
+            // 验证是否选择了变量
+            if (variables.length === 0) {
+                alert('请至少选择一个变量进行分析');
+                return;
+            }
+            
+            // 验证是否选择了统计指标
+            if (stats.length === 0) {
+                alert('请至少选择一个统计指标');
+                return;
+            }
+            
+            // 构建分析参数
+            const analysisParams = {
+                dataset_ids: [datasetId],
+                variables: variables,
+                stats: stats,
+                visualize: visualize
+            };
+            
+            // 显示加载状态
+            const resultPreview = document.getElementById('result-preview');
+            resultPreview.innerHTML = `
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                    <p class="mt-3">正在分析数据，请稍候...</p>
+                </div>
+            `;
+            
+            // 发送分析请求
+            performAnalysis(analysisParams, resultPreview);
+        });
+    }
+    
+    // 更新内容区标题函数
+    function updateContentTitle(toolId) {
+        const titleMap = {
+            'descriptive': '描述性统计',
+            'hypothesis': '假设检验',
+            'correlation': '相关性分析',
+            'survival': '生存分析',
+            'risk': '风险评估',
+            'charts': '图表生成',
+            'reports': '分析报告'
+        };
+        
+        const resultPreviewTitle = document.querySelector('.clinical-info-box .info-box-title i');
+        const resultPreviewTitleText = document.querySelector('.clinical-info-box .info-box-title');
+        
+        if (resultPreviewTitleText) {
+            const iconClass = getIconClass(toolId);
+            if (resultPreviewTitle) {
+                resultPreviewTitle.className = `bi ${iconClass}`;
+            }
+            
+            const titleText = titleMap[toolId] || '分析结果预览';
+            resultPreviewTitleText.innerHTML = `<i class="bi ${iconClass}"></i> ${titleText}`;
+        }
+    }
+    
+    // 获取工具图标
+    function getIconClass(toolId) {
+        const iconMap = {
+            'descriptive': 'bi-clipboard-data',
+            'hypothesis': 'bi-123',
+            'correlation': 'bi-arrow-down-up',
+            'survival': 'bi-activity',
+            'risk': 'bi-shield-check',
+            'charts': 'bi-bar-chart',
+            'reports': 'bi-file-earmark-text'
+        };
+        
+        return iconMap[toolId] || 'bi-bar-chart-line';
+    }
+});
+
+// 加载数据集变量
+function loadDatasetVariables(datasetId) {
+    const variablesContainer = document.getElementById('variables-container');
+    if (!variablesContainer) return;
+    
+    // 发送请求获取数据集字段
+            fetch(`/api/datasets/${datasetId}/db_custom_fields`, {
+            method: 'GET',
+            credentials: 'include',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('获取数据集字段失败');
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (!data.success || !data.fields) {
+                throw new Error('获取数据集字段失败');
+            }
+            
+            // 渲染变量列表
+            renderVariables(data.fields, variablesContainer);
+        })
+        .catch(error => {
+            console.error('获取数据集字段错误:', error);
+            
+            // 尝试备用API
+            fetch(`/api/datasets/${datasetId}/custom_fields`, {
+            method: 'GET',
+            credentials: 'include',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json'
+            }
+        })
+                .then(response => response.ok ? response.json() : Promise.reject('备用API请求失败'))
+                .then(data => {
+                    if (data.success && data.fields) {
+                        renderVariables(data.fields, variablesContainer);
+                    } else {
+                        throw new Error('获取数据集字段失败');
+                    }
+                })
+                .catch(fallbackError => {
+                    console.error('备用API也失败:', fallbackError);
+                    variablesContainer.innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle-fill"></i> 
+                            无法获取数据集字段，请刷新页面重试
+                        </div>
+                    `;
+                });
+        });
+}
+
+// 渲染变量列表
+function renderVariables(fields, container) {
+    if (!fields || fields.length === 0) {
+        container.innerHTML = `
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle-fill"></i> 
+                此数据集暂无可分析的变量
+            </div>
+        `;
+        return;
+    }
+    
+    // 按字段类型对字段进行分组
+    const numericFields = [];
+    const categoricalFields = [];
+    const dateFields = [];
+    const textFields = [];
+    
+    fields.forEach(field => {
+        if (field.type === 'number') {
+            numericFields.push(field);
+        } else if (field.type === 'select' || field.type === 'checkbox' || field.type === 'radio' || field.type === 'boolean') {
+            categoricalFields.push(field);
+        } else if (field.type === 'date' || field.type === 'datetime' || field.type === 'time') {
+            dateFields.push(field);
+        } else {
+            textFields.push(field);
+        }
+    });
+    
+    // 构建HTML
+    let html = '';
+    
+    // 添加数值变量
+    if (numericFields.length > 0) {
+        html += '<div class="variable-category">数值变量</div>';
+        html += '<div class="variable-selector">';
+        numericFields.forEach(field => {
+            html += `
+                <label>
+                    <input type="checkbox" name="variables" value="${field.name}">
+                    ${field.name}
+                </label>
+            `;
+        });
+        html += '</div>';
+    }
+    
+    // 添加分类变量
+    if (categoricalFields.length > 0) {
+        html += '<div class="variable-category">分类变量</div>';
+        html += '<div class="variable-selector">';
+        categoricalFields.forEach(field => {
+            html += `
+                <label>
+                    <input type="checkbox" name="variables" value="${field.name}">
+                    ${field.name}
+                </label>
+            `;
+        });
+        html += '</div>';
+    }
+    
+    // 添加日期变量
+    if (dateFields.length > 0) {
+        html += '<div class="variable-category">日期变量</div>';
+        html += '<div class="variable-selector">';
+        dateFields.forEach(field => {
+            html += `
+                <label>
+                    <input type="checkbox" name="variables" value="${field.name}">
+                    ${field.name}
+                </label>
+            `;
+        });
+        html += '</div>';
+    }
+    
+    // 添加文本变量
+    if (textFields.length > 0) {
+        html += '<div class="variable-category">文本变量</div>';
+        html += '<div class="variable-selector">';
+        textFields.forEach(field => {
+            html += `
+                <label>
+                    <input type="checkbox" name="variables" value="${field.name}">
+                    ${field.name}
+                </label>
+            `;
+        });
+        html += '</div>';
+    }
+    
+    // 更新容器内容
+    container.innerHTML = html;
+}
+
+// 执行分析
+function performAnalysis(params, resultContainer) {
+    // 发送分析请求
+    fetch('/api/analysis/descriptive', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify(params)
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('分析请求失败: ' + response.status);
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (!data.success) {
+            throw new Error(data.message || '分析失败');
+        }
+        
+        // 显示分析结果
+        displayAnalysisResults(data, resultContainer);
+    })
+    .catch(error => {
+        console.error('分析错误:', error);
+        resultContainer.innerHTML = `
+            <div class="analysis-error">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p>分析过程中出现错误: ${error.message}</p>
+                <div class="error-details">
+                    <small>请检查您的输入参数或联系系统管理员</small>
+                </div>
+                <button class="clinical-button secondary mt-3" onclick="resetResultPreview()">重试</button>
+            </div>
+        `;
+    });
+}
+
+// 显示分析结果
+function displayAnalysisResults(data, container) {
+    if (!data.results) {
+        container.innerHTML = `
+            <div class="analysis-error">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p>未能获取有效的分析结果</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // 构建结果HTML
+    let html = `
+        <div class="analysis-result">
+            <div class="result-section">
+                <div class="result-section-title">描述性统计结果</div>
+    `;
+    
+    // 添加每个变量的结果表格
+    for (const varName in data.results) {
+        const varResult = data.results[varName];
+        html += `
+            <div class="result-table-container">
+                <h5>${varResult.name || varName}</h5>
+                <table class="result-table">
+                    <thead>
+                        <tr>
+                            <th>统计量</th>
+                            <th>值</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        // 添加每个统计量的行
+        for (const stat in varResult.stats) {
+            const value = varResult.stats[stat];
+            html += `
+                <tr>
+                    <td>${getStatName(stat)}</td>
+                    <td>${formatStatValue(value)}</td>
+                </tr>
+            `;
+        }
+        
+        html += '</tbody></table></div>';
+        
+        // 如果有图表，添加图表容器
+        if (data.charts && data.charts[varName]) {
+            html += `<div class="chart-container" id="chart_${varName}"></div>`;
+        }
+    }
+    
+    html += '</div>';
+    
+    // 添加下载按钮
+    html += `
+        <div class="mt-4 text-end">
+            <button class="clinical-button secondary" onclick="downloadAnalysisResults()">
+                <i class="bi bi-download"></i> 下载分析结果
+            </button>
+        </div>
+    `;
+    
+    html += '</div>';
+    
+    // 更新容器内容
+    container.innerHTML = html;
+    
+    // 如果有图表数据，渲染图表
+    if (data.charts) {
+        for (const varName in data.charts) {
+            const chartContainer = document.getElementById(`chart_${varName}`);
+            if (chartContainer) {
+                renderChart(data.charts[varName], chartContainer);
+            }
+        }
+    }
+}
+
+// 获取统计量的中文名称
+function getStatName(stat) {
+    const statNames = {
+        'count': '计数',
+        'mean': '均值',
+        'median': '中位数',
+        'mode': '众数',
+        'sd': '标准差',
+        'var': '方差',
+        'min': '最小值',
+        'max': '最大值',
+        'range': '极差',
+        'q1': '第一四分位数',
+        'q3': '第三四分位数',
+        'iqr': '四分位距',
+        'skewness': '偏度',
+        'kurtosis': '峰度',
+        'sem': '标准误',
+        'ci': '置信区间',
+        'missing': '缺失值',
+        'missing_pct': '缺失率'
+    };
+    
+    return statNames[stat] || stat;
+}
+
+// 格式化统计量的值
+function formatStatValue(value) {
+    if (value === null || value === undefined) {
+        return 'N/A';
+    }
+    
+    if (typeof value === 'number') {
+        // 检查是否为整数
+        if (Number.isInteger(value)) {
+            return value.toString();
+        }
+        
+        // 如果是小数，保留两位小数
+        return value.toFixed(2);
+    }
+    
+    return value;
+}
+
+// 渲染图表
+function renderChart(chartData, container) {
+    if (!chartData || !chartData.type) {
+        console.error('无效的图表数据');
+        return;
+    }
+    
+    const canvas = document.createElement('canvas');
+    container.appendChild(canvas);
+    
+    const ctx = canvas.getContext('2d');
+    
+    let chart;
+    switch (chartData.type) {
+        case 'histogram':
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartData.data.labels,
+                    datasets: [{
+                        label: chartData.title || '频率分布',
+                        data: chartData.data.values,
+                        backgroundColor: 'rgba(74, 137, 220, 0.6)',
+                        borderColor: 'rgba(74, 137, 220, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: chartData.title || '直方图'
+                        },
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '频率'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: chartData.xLabel || '值'
+                            }
+                        }
+                    }
+                }
+            });
+            break;
+        case 'boxplot':
+            // Chart.js原生不支持箱线图，这里只是简单模拟
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['箱线图'],
+                    datasets: [{
+                        label: chartData.title || '箱线图',
+                        data: [chartData.data.median],
+                        backgroundColor: 'rgba(74, 137, 220, 0.6)',
+                        borderColor: 'rgba(74, 137, 220, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: chartData.title || '箱线图 (简化版)'
+                        }
+                    }
+                }
+            });
+            break;
+        default:
+            console.error('不支持的图表类型:', chartData.type);
+    }
+}
+
+// 重置结果预览
+function resetResultPreview() {
+    const resultPreview = document.getElementById('result-preview');
+    if (resultPreview) {
+        resultPreview.innerHTML = `
+            <div class="result-placeholder">
+                <i class="bi bi-bar-chart-line"></i>
+                <p>统计结果将显示在这里</p>
+                <p class="text-muted">请在右侧设置分析参数并点击"生成统计结果"按钮</p>
+            </div>
+        `;
+    }
+}
+
+// 下载分析结果
+function downloadAnalysisResults() {
+    // 这里可以实现分析结果的下载功能
+    alert('分析结果下载功能正在开发中，敬请期待');
+}
+
+// 获取CSRF令牌
+function getCsrfToken() {
+    const token = document.querySelector('meta[name="csrf-token"]');
+    return token ? token.getAttribute('content') : '';
+}
+</script>
+{% endblock %} 

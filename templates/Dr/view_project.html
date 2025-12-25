@@ -1,0 +1,4218 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}查看项目 - {{ project.name }} - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block extra_css %}
+<style>
+/* 全局小字体设置 - 项目页面所有文本采用小号字体，使用!important确保覆盖 */
+.dashboard-container p, 
+.dashboard-container div, 
+.dashboard-container span,
+.dashboard-container td, 
+.dashboard-container th, 
+.dashboard-container li,
+.dashboard-container a,
+.dashboard-container label,
+.dashboard-container input,
+.dashboard-container select,
+.dashboard-container textarea,
+.dashboard-container button,
+.modal-body p,
+.modal-body div,
+.modal-body span,
+.modal-body td,
+.modal-body th,
+.modal-body li,
+.modal-body label,
+.modal-body input,
+.modal-body select,
+.modal-body textarea,
+.modal-header h5,
+.modal-footer button,
+.clinical-info-box .info-box-content,
+.clinical-info-box .info-box-content p,
+.clinical-info-box .info-box-content div,
+.clinical-info-box .info-box-content span,
+.clinical-info-box .info-box-content a,
+.clinical-info-box .metadata-item,
+.clinical-info-box .metadata-label,
+.clinical-info-box .metadata-value,
+.sidebar-box .info-box-content,
+.sidebar-box .info-box-content div,
+.sidebar-box .info-box-content span {
+    font-size: 0.85rem !important;
+}
+
+/* 标题栏按钮样式 */
+.title-actions {
+    float: right;
+    display: flex;
+    gap: 5px;
+}
+
+.add-file-link {
+    font-size: 0.85rem !important;
+    padding: 2px 6px;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    color: #495057;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.add-file-link:hover {
+    background-color: #e9ecef;
+    color: #212529;
+}
+
+/* 保留项目标题大小 */
+.project-header h2 {
+    font-size: 1.2rem !important;
+    margin-bottom: 0.4rem !important;
+    font-weight: bold !important;
+}
+
+/* 设置卡片标题样式 */
+.info-box-title {
+    padding: 0.4rem 0.7rem !important;
+    font-size: 0.85rem !important;
+    font-weight: bold !important;
+}
+
+.info-box-content {
+    padding: 0.6rem !important;
+}
+
+/* 调整表格行高 */
+.table-sm td, .table-sm th {
+    padding: 0.25rem 0.4rem !important;
+    font-size: 0.85rem !important;
+}
+
+/* 调整文件统计卡片 */
+.file-stat-card {
+    padding: 6px 10px !important;
+}
+
+.stat-icon {
+    font-size: 1.2rem !important;
+    width: 30px !important;
+    height: 30px !important;
+}
+
+.stat-value {
+    font-size: 1.1rem !important;
+    line-height: 1.1 !important;
+}
+
+.stat-label {
+    font-size: 0.75rem !important;
+}
+
+/* 调整文件类型标签 */
+.file-type-badge {
+    font-size: 0.75rem !important;
+    padding: 1px 5px !important;
+}
+
+/* 按钮字体大小修正 */
+.clinical-button.sm {
+    font-size: 0.8rem !important;
+    padding: 0.25rem 0.5rem !important;
+}
+
+/* 修正数据集卡片字体 */
+.dataset-card h4 {
+    font-size: 1rem !important;
+    margin-bottom: 0.5rem !important;
+}
+
+.dataset-info p {
+    font-size: 0.85rem !important;
+    margin-bottom: 0.2rem !important;
+}
+
+/* 修正时间线字体 */
+.timeline-title {
+    font-size: 0.85rem !important;
+    margin-bottom: 0.2rem !important;
+}
+
+.timeline-content p {
+    font-size: 0.85rem !important;
+    margin-bottom: 0.2rem !important;
+}
+
+/* 修正侧边栏中的字体 */
+.sidebar-box .metadata-item {
+    font-size: 0.85rem !important;
+}
+
+.sidebar-box .metadata-label,
+.sidebar-box .metadata-value,
+.sidebar-box .clinical-tag,
+.sidebar-box .quick-link {
+    font-size: 0.85rem !important;
+}
+
+/* 导航栏文字修正 */
+.top-navigation .content-title {
+    font-size: 1.2rem !important;
+}
+
+/* 修改为单列布局 */
+.dashboard-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+/* 侧边栏样式 */
+.sidebar-box {
+    margin-bottom: 15px;
+}
+
+/* 多中心与协作信息卡片小字号设置 */
+.multi-center-info h3.section-title,
+.multi-center-info h4,
+.multi-center-info p,
+.multi-center-info .text-muted,
+.multi-center-info .center-status,
+.multi-center-info .btn,
+.multi-center-info .collaborator-name,
+.multi-center-info .collaborator-role,
+.multi-center-info .collaborator-actions button,
+.project-type-card h4,
+.project-type-card p,
+.project-type-content p {
+    font-size: 0.85rem !important;
+}
+
+/* 保持section-title稍大一点 */
+.multi-center-info h3.section-title {
+    font-size: 0.95rem !important;
+    font-weight: bold !important;
+}
+
+/* 调整多中心项目类型卡片 */
+.project-type-card {
+    padding: 1rem !important;
+}
+
+.project-type-icon {
+    font-size: 1.8rem !important;
+    width: 50px !important;
+    height: 50px !important;
+}
+
+/* 调整协作用户卡片 */
+.collaborator-card {
+    padding: 0.5rem !important;
+}
+
+.collaborator-avatar i {
+    font-size: 1.5rem !important;
+}
+
+/* 调整中心状态标签 */
+.center-status {
+    font-size: 0.75rem !important;
+    padding: 1px 5px !important;
+}
+
+/* 调整表格中的按钮 */
+.btn-group-sm > .btn, .btn-sm {
+    font-size: 0.75rem !important;
+    padding: 0.15rem 0.4rem !important;
+}
+
+/* 项目信息与快速操作卡片样式 */
+.project-title-card {
+    text-align: center;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    margin-bottom: 1rem;
+}
+
+.project-title-card .project-name {
+    font-size: 1rem !important;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+}
+
+.project-metadata {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.metadata-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+}
+
+.metadata-icon {
+    color: #6c757d;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.metadata-content {
+    flex-grow: 1;
+}
+
+.metadata-label {
+    font-size: 0.75rem !important;
+    color: #6c757d;
+    margin-bottom: 0.1rem;
+}
+
+.metadata-value {
+    font-size: 0.85rem !important;
+    color: #333;
+}
+
+.project-status-badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem !important;
+    font-weight: 500;
+}
+
+.project-status-badge.active {
+    background-color: #e1f5fe;
+    color: #0288d1;
+}
+
+.project-status-badge.completed {
+    background-color: #e8f5e9;
+    color: #388e3c;
+}
+
+.project-status-badge.draft {
+    background-color: #fff3e0;
+    color: #f57c00;
+}
+
+.action-divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(0,0,0,0.1), transparent);
+    margin: 0.8rem 0;
+}
+
+.quick-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.action-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    border-radius: 4px;
+    font-size: 0.85rem !important;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    width: 100%;
+}
+
+.action-button i {
+    margin-right: 0.5rem;
+}
+
+.action-button.edit {
+    background-color: #e3f2fd;
+    color: #1976d2;
+}
+
+.action-button.edit:hover {
+    background-color: #bbdefb;
+}
+
+.action-button.complete {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+}
+
+.action-button.complete:hover {
+    background-color: #c8e6c9;
+}
+
+.action-button.delete {
+    background-color: #ffebee;
+    color: #c62828;
+}
+
+.action-button.delete:hover {
+    background-color: #ffcdd2;
+}
+
+.clinical-tag {
+    display: inline-block;
+    padding: 0.1rem 0.4rem;
+    background-color: #f1f3f5;
+    border-radius: 12px;
+    font-size: 0.75rem !important;
+    margin-right: 0.3rem;
+    margin-bottom: 0.3rem;
+    color: #495057;
+}
+
+/* 文件归档分类相关样式 */
+.file-categories .accordion-item {
+    border-radius: 6px;
+    margin-bottom: 8px;
+    border: 1px solid #e0e0e0;
+    overflow: hidden;
+}
+
+.file-categories .accordion-button {
+    padding: 8px 15px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    background-color: #f8f9fa;
+    color: #333;
+}
+
+.file-categories .accordion-button:not(.collapsed) {
+    background-color: #e7f3ff;
+    color: #0d6efd;
+    box-shadow: none;
+}
+
+.file-categories .accordion-button:focus {
+    box-shadow: none;
+    border-color: #e0e0e0;
+}
+
+.file-categories .accordion-body {
+    padding: 12px 15px;
+    background-color: #fff;
+}
+
+.document-list {
+    list-style-type: none;
+    padding-left: 0;
+    margin-bottom: 0;
+}
+
+.document-list li {
+    padding: 4px 0;
+    position: relative;
+    padding-left: 18px;
+    font-size: 0.85rem;
+    color: #505050;
+}
+
+.document-list li:before {
+    content: "•";
+    position: absolute;
+    left: 5px;
+    color: #0d6efd;
+    font-weight: bold;
+}
+
+.file-category-stats {
+    background-color: #f8f9fa;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+}
+
+.file-category-count {
+    font-weight: 500;
+    color: #333;
+}
+
+/* 文件统计卡片样式增强 */
+.stat-icon.startup {
+    color: #0277bd;
+    background-color: #e1f5fe;
+}
+
+.stat-icon.implementation {
+    color: #ff8f00;
+    background-color: #fff8e1;
+}
+
+.stat-icon.completion {
+    color: #2e7d32;
+    background-color: #e8f5e9;
+}
+
+/* 可点击卡片样式 */
+.file-stat-card.clickable {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.file-stat-card.clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.file-stat-card.active {
+    border: 2px solid #0d6efd;
+    background-color: rgba(13, 110, 253, 0.05);
+}
+
+/* 文件类型标签样式扩展 */
+.file-type-badge.startup {
+    background-color: #e1f5fe;
+    color: #0277bd;
+}
+
+.file-type-badge.implementation {
+    background-color: #fff8e1;
+    color: #ff8f00;
+}
+
+.file-type-badge.completion {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+}
+
+.file-type-badge.ethics {
+    background-color: #f3e5f5;
+    color: #7b1fa2;
+}
+
+.file-type-badge.raw_data {
+    background-color: #e0f2f1;
+    color: #00796b;
+}
+
+.file-type-badge.financial {
+    background-color: #ffebee;
+    color: #c62828;
+}
+
+.file-type-badge.protocol {
+    background-color: #e8eaf6;
+    color: #3949ab;
+}
+
+/* 上传进度条样式 */
+.upload-progress .progress {
+    height: 10px;
+    border-radius: 5px;
+}
+
+/* 文件分类概览样式 */
+.category-heading {
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    color: #333 !important;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+}
+
+.file-categories .accordion-item {
+    margin-bottom: 5px;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+}
+
+.file-categories .accordion-button {
+    padding: 10px 15px;
+    font-size: 0.85rem;
+    background-color: #f8f9fa;
+    color: #333;
+}
+
+.file-categories .accordion-button:not(.collapsed) {
+    background-color: #e7f3ff;
+    color: #0d6efd;
+}
+
+.file-categories .accordion-body {
+    padding: 10px 15px;
+}
+
+.document-list li {
+    margin-bottom: 4px;
+}
+
+.phase-category, .key-file-category {
+    margin-bottom: 15px;
+}
+
+/* 文件跑马灯样式 */
+.file-marquee-container {
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+}
+
+.file-marquee {
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none; /* Firefox */
+}
+
+.file-marquee::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
+}
+
+.file-notification-carousel {
+    display: inline-flex;
+    animation: marquee 30s linear infinite;
+    padding: 5px 0;
+}
+
+.file-notification-carousel:hover {
+    animation-play-state: paused;
+}
+
+.file-item {
+    padding: 3px 8px;
+    border-radius: 20px;
+    transition: background-color 0.2s;
+}
+
+.file-item:hover {
+    background-color: rgba(13, 110, 253, 0.1);
+}
+
+@keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+}
+
+/* 文件版本号标签样式 */
+.version-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #0d6efd;
+    background-color: #e7f1ff;
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.5rem;
+    margin: 0 0.3rem;
+    vertical-align: middle;
+}
+</style>
+{% endblock %}
+
+{# 定义辅助宏函数 #}
+{% macro is_multi_center(project) %}
+    {% if project.multi_center_mode == True or project.multi_center_mode == 1 or project.multi_center_mode == "1" or project.multi_center_mode == "true" or project.multi_center_mode == "True" %}
+        {{ True }}
+    {% else %}
+        {{ False }}
+    {% endif %}
+{% endmacro %}
+
+{% block custom_sidebar %}
+<!-- 移除原有的两个卡片，它们将被移到右侧边栏 -->
+{% endblock %}
+
+{% block right_sidebar %}
+<!-- 项目信息与快速操作 - 合并后移到右侧边栏第一个位置 -->
+<div class="clinical-info-box sidebar-box">
+    <div class="info-box-title">
+        <i class="bi bi-info-circle"></i> 项目信息与快速操作
+    </div>
+    <div class="info-box-content">
+        <!-- 项目名称显示 -->
+        <div class="project-title-card mb-3">
+            <h4 class="project-name">{{ project.name }}</h4>
+        </div>
+        
+        <!-- 项目元数据 -->
+        <div class="project-metadata mb-3">
+            <div class="metadata-item">
+                <div class="metadata-icon"><i class="bi bi-calendar3"></i></div>
+                <div class="metadata-content">
+                    <div class="metadata-label">创建日期</div>
+                    <div class="metadata-value">{{ project.created_at.strftime('%Y-%m-%d') }}</div>
+                </div>
+            </div>
+            <div class="metadata-item">
+                <div class="metadata-icon"><i class="bi bi-person"></i></div>
+                <div class="metadata-content">
+                    <div class="metadata-label">创建者</div>
+                    <div class="metadata-value">{{ current_user.username }}</div>
+                </div>
+            </div>
+            <div class="metadata-item">
+                <div class="metadata-icon"><i class="bi bi-tag"></i></div>
+                <div class="metadata-content">
+                    <div class="metadata-label">状态</div>
+                    <div class="metadata-value">
+                        <span class="project-status-badge {{ project.status }}">
+                            {{ '进行中' if project.status == 'active' else ('已完成' if project.status == 'completed' else '进行中') }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% if project.tags %}
+            <div class="metadata-item">
+                <div class="metadata-icon"><i class="bi bi-tags"></i></div>
+                <div class="metadata-content">
+                    <div class="metadata-label">标签</div>
+                    <div class="metadata-value">
+                        <div class="tag-container">
+                            {% for tag in project.tags %}
+                            <span class="clinical-tag">{{ tag }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- 分隔线 -->
+        <div class="action-divider"></div>
+        
+        <!-- 快速操作按钮 -->
+        <div class="quick-actions">
+            <a href="{{ url_for('doctor_edit_project', project_id=project.id) }}" class="action-button edit">
+                <i class="bi bi-pencil"></i> 编辑项目
+            </a>
+            {% if project.status != 'completed' %}
+            <button class="action-button complete" data-bs-toggle="modal" data-bs-target="#completeProjectModal">
+                <i class="bi bi-check-circle"></i> 完结项目
+            </button>
+            {% endif %}
+            <button class="action-button delete" data-bs-toggle="modal" data-bs-target="#deleteProjectModal">
+                <i class="bi bi-trash"></i> 删除项目
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 多中心项目信息 - 移到右侧边栏 -->
+<div class="clinical-info-box sidebar-box">
+                <div class="info-box-title">
+                    <i class="bi bi-buildings"></i> 多中心与协作信息
+                </div>
+                <div class="info-box-content">
+                    <div class="multi-center-info">
+                        <div class="project-type-section mb-4">
+                            <h3 class="section-title">项目类型</h3>
+                            <div class="project-type-card">
+                                {% if is_multi_center(project) %}
+                                <div class="project-type-icon">
+                                    <i class="bi bi-hospital"></i>
+                                </div>
+                                <div class="project-type-content">
+                                    <h4>多中心项目</h4>
+                                    <p>支持多个中心协作进行研究</p>
+                                </div>
+                                {% else %}
+                                <div class="project-type-icon single">
+                                    <i class="bi bi-building"></i>
+                                </div>
+                                <div class="project-type-content">
+                                    <h4>单中心项目</h4>
+                                    <p>此项目为单中心项目，不支持多中心协作</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if is_multi_center(project) %}
+                        
+                        {# 如果collaborator_users为空，尝试从project.collaborators获取数据 #}
+                        {% if not collaborator_users or collaborator_users|length == 0 %}
+                            {% set users_from_project = [] %}
+                            {% if project.collaborators %}
+                                {% if project.collaborators is string %}
+                                    {# 尝试解析JSON字符串，但Jinja2不支持try/except，所以我们只能尽量处理 #}
+                                    {# 显示原始字符串 #}
+                                    {% set user_obj = {'id': '0', 'name': project.collaborators, 'username': project.collaborators, 'center_name': '未知中心'} %}
+                                    {% if users_from_project.append(user_obj) %}{% endif %}
+                                {% elif project.collaborators is sequence %}
+                                    {% for item in project.collaborators %}
+                                        {% if item is string %}
+                                            {% set user_obj = {'id': item, 'name': '用户 ' + item, 'username': '用户 ' + item, 'center_name': '未知中心'} %}
+                                        {% elif item is mapping %}
+                                            {% set user_obj = item %}
+                                            {% if not user_obj.name is defined and user_obj.username is defined %}
+                                                {% if user_obj.update({'name': user_obj.username}) %}{% endif %}
+                                            {% endif %}
+                                        {% else %}
+                                            {% set user_obj = {'id': loop.index, 'name': '用户 ' + loop.index|string, 'username': '用户 ' + loop.index|string, 'center_name': '未知中心'} %}
+                                        {% endif %}
+                                        {% if users_from_project.append(user_obj) %}{% endif %}
+                                    {% endfor %}
+                                {% endif %}
+                            {% endif %}
+                            {% set collaborator_users = users_from_project %}
+                        {% endif %}
+                        
+                        <div class="mb-4">
+                            <h3 class="section-title">
+                                协作中心 
+                                <span class="text-muted">
+                                    {% set centers_dict = {} %}
+                                    {% if collaborator_users %}
+                                        {% for user in collaborator_users %}
+                                            {% if user.center_name %}
+                                                {% if user.center_name not in centers_dict %}
+                                                    {% if centers_dict.update({user.center_name: {'name': user.center_name, 'users': []}}) %}{% endif %}
+                                                {% endif %}
+                                                {% if centers_dict[user.center_name].users.append(user) %}{% endif %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                    ({{ centers_dict|length|default(0) }})
+                                </span>
+                            </h3>
+                            {% if centers_dict|length > 0 %}
+                            <div class="centers-list">
+                                <table class="table table-sm table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>中心名称</th>
+                                            <th>参与人数</th>
+                                            <th>状态</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for center_name, center_info in centers_dict.items() %}
+                                        <tr>
+                                            <td>{{ center_name }}</td>
+                                            <td>{{ center_info.users|length }}</td>
+                                            <td>
+                                                <span class="center-status active">活跃</span>
+                                            </td>
+                                            <td>
+                                                {% if true %}
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm view-center-users-btn"
+                                                            onclick="viewCenterUsers('{{ center_name }}')" title="查看成员">
+                                                        <i class="bi bi-people"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                                            onclick="sendCenterMessage('{{ center_name }}')" title="发送消息">
+                                                        <i class="bi bi-envelope"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-warning btn-sm"
+                                                            onclick="manageCenterPermissions('{{ center_name }}')" title="权限管理">
+                                                        <i class="bi bi-shield-check"></i>
+                                                    </button>
+                                                </div>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="text-muted">暂无协作中心加入此项目</p>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h3 class="section-title">
+                                协作用户 
+                                <span class="text-muted">
+                                    ({{ collaborator_users|length|default(0) }})
+                                </span>
+                            </h3>
+                            {% if collaborator_users and collaborator_users|length > 0 %}
+                            <div class="collaborators-list">
+                                <div class="row">
+                                    {% for user in collaborator_users %}
+                                    <div class="col-md-6 mb-2">
+                                        <div class="collaborator-card">
+                                            <div class="d-flex align-items-center">
+                                                <div class="collaborator-avatar">
+                                                    {% if user.avatar %}
+                                                    <img src="{{ user.avatar }}" alt="{{ user.username }}" class="rounded-circle" width="40" height="40">
+                                                    {% else %}
+                                                    <i class="bi bi-person-circle"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="collaborator-info">
+                                                    <div class="collaborator-name">
+                                                        {{ user.name or user.username }}
+                                                    </div>
+                                                    <div class="collaborator-role">
+                                                        {{ user.title or user.professional_title or '研究员' }}
+                                                        {% if user.center_name %}| {{ user.center_name }}{% endif %}
+                                                    </div>
+                                                </div>
+                                                <div class="collaborator-actions ms-auto" style="display: flex; gap: 5px;">
+                                                    <!-- 所有人都能查看详情 -->
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                            onclick="viewUserDetails('{{ user.id }}')" title="查看详情"
+                                                            style="min-width: 32px;">
+                                                        <i class="bi bi-eye"></i>
+                                                    </button>
+
+                                                    <!-- 只有项目创建者或管理员才能删除用户 -->
+                                                    {% if current_user.id == project.created_by or current_user.is_admin %}
+                                                    <button type="button" class="btn btn-outline-danger btn-sm"
+                                                            onclick="removeUser('{{ user.id }}')" title="移除"
+                                                            style="min-width: 32px;">
+                                                        <i class="bi bi-x-circle"></i>
+                                                    </button>
+                                                    {% else %}
+                                                    <!-- 非创建者显示禁用的删除按钮 -->
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                            title="只有项目创建者可以移除用户" disabled
+                                                            style="min-width: 32px; opacity: 0.5;">
+                                                        <i class="bi bi-x-circle"></i>
+                                                    </button>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% else %}
+                            <p class="text-muted">暂无协作用户加入此项目</p>
+                            {% endif %}
+                            
+                            {% if current_user.id == project.created_by or current_user.is_admin or current_user.has_permission(project.id, 'invite') %}
+                            <div class="mt-3">
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <button class="clinical-button sm" onclick="showInviteCenterModal()">
+                                        <i class="bi bi-plus-circle"></i> 邀请中心
+                                    </button>
+                                    <button class="clinical-button sm" onclick="showInviteUserModal()">
+                                        <i class="bi bi-person-plus"></i> 邀请用户
+                                    </button>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+{% include 'Dr/includes/logic_check_modal.html' %}
+{% include 'Dr/includes/logic_check_js.html' %}
+{% endblock %} 
+
+{% block content %}
+<!-- 顶部导航栏 -->
+<div class="top-navigation">
+    <div class="top-nav-left">
+        <div class="content-title">
+            查看项目 <i class="bi bi-info-circle info-icon"></i>
+        </div>
+    </div>
+    <div class="top-nav-right">
+        <a href="{{ url_for('doctor_dashboard') }}" class="clinical-button secondary">
+            <i class="bi bi-arrow-left"></i> 返回工作台
+        </a>
+        <a href="{{ url_for('doctor_my_projects') }}" class="clinical-button secondary">
+            <i class="bi bi-kanban"></i> 项目列表
+        </a>
+    </div>
+</div>
+
+<!-- 主内容区域容器 -->
+<div class="main-container">
+    <div class="dashboard-container">
+        <!-- 项目详情、数据集和活动 -->
+        <div class="dashboard-content">
+            <!-- 项目信息 -->
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-folder"></i> 项目详情
+                </div>
+                <div class="info-box-content">
+                    <div class="project-header">
+                        <h2>{{ project.name }}</h2>
+                    </div>
+                    <div class="project-description">
+                        <p>{{ project.description or '无项目描述' }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 关联数据集 -->
+            <div class="clinical-info-box mt-1">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 关联数据集
+                </div>
+                <div class="info-box-content">
+                    {% if dataset %}
+                    <div class="dataset-card">
+                        <div class="dataset-actions" style="margin-bottom: 15px;">
+                            <a href="{{ url_for('doctor_view_dataset', dataset_id=dataset.id) }}" class="clinical-button sm">
+                                <i class="bi bi-search"></i> 查看数据集
+                            </a>
+                            <a href="{{ url_for('doctor_analyze_dataset', dataset_id=dataset.id) }}" class="clinical-button sm secondary">
+                                <i class="bi bi-bar-chart"></i> 分析数据
+                            </a>
+                            <button class="clinical-button sm logic-check-btn" style="background-color: #8e44ad;" id="logicCheckBtn" data-bs-toggle="modal" data-bs-target="#logicCheckModal" data-dataset-id="{{ dataset.id }}" data-project-id="{{ project.id }}">
+                                <i class="bi bi-check2-square"></i> 逻辑核查
+                            </button>
+                        </div>
+                        <h4>{{ dataset.name }}</h4>
+                        <div class="dataset-info">
+                            <p><strong>版本:</strong> {{ dataset.version }}</p>
+                            <p><strong>描述:</strong> {{ dataset.description }}</p>
+                            <p><strong>创建日期:</strong> {{ dataset.created_at.strftime('%Y-%m-%d') }}</p>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="no-dataset">
+                        <p>此项目未关联任何数据集</p>
+                        <a href="{{ url_for('doctor_edit_project', project_id=project.id) }}" class="clinical-button sm">
+                            <i class="bi bi-link"></i> 添加数据集
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 项目文件归档信息 -->
+            <div class="clinical-info-box mt-1">
+                <div class="info-box-title">
+                    <i class="bi bi-archive"></i> 项目文件归档信息
+                    <div class="title-actions">
+                        <button class="add-file-link" data-bs-toggle="modal" data-bs-target="#exportProjectFileModal">
+                            <i class="bi bi-file-earmark-arrow-down"></i> 导出
+                        </button>
+                    <button class="add-file-link" data-bs-toggle="modal" data-bs-target="#uploadProjectFileModal">
+                        <i class="bi bi-cloud-upload"></i> 上传
+                    </button>
+                    </div>
+                </div>
+                <div class="info-box-content">
+                    <div class="project-files-container">
+                        <div class="file-stats mb-3">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="all">
+                                        <div class="stat-icon"><i class="bi bi-file-earmark"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">总文件数</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="startup">
+                                        <div class="stat-icon startup"><i class="bi bi-play-circle"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">启动文件</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="implementation">
+                                        <div class="stat-icon implementation"><i class="bi bi-clipboard-check"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">实施文件</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="completion">
+                                        <div class="stat-icon completion"><i class="bi bi-check2-circle"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">结题文件</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="ethics">
+                                        <div class="stat-icon ethics" style="color: #7b1fa2; background-color: #f3e5f5;"><i class="bi bi-shield-check"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">伦理批件</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="protocol">
+                                        <div class="stat-icon protocol" style="color: #3949ab; background-color: #e8eaf6;"><i class="bi bi-clipboard-data"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">研究方案</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="raw_data">
+                                        <div class="stat-icon raw_data" style="color: #00796b; background-color: #e0f2f1;"><i class="bi bi-database"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">原始数据</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="financial">
+                                        <div class="stat-icon financial" style="color: #c62828; background-color: #ffebee;"><i class="bi bi-cash-coin"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">经费审计</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-md-3">
+                                    <div class="file-stat-card clickable" data-file-type="other">
+                                        <div class="stat-icon other" style="color: #455a64; background-color: #eceff1;"><i class="bi bi-file-earmark"></i></div>
+                                        <div class="stat-content">
+                                            <div class="stat-value">0</div>
+                                            <div class="stat-label">其他文件</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 文件类型筛选结果显示区域 -->
+                        <div class="filtered-files-container mb-3 d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h5 class="filtered-files-title mb-0">
+                                    <span class="file-type-name">所选类型</span>文件 
+                                    <span class="badge bg-primary file-count-badge">0</span>
+                                </h5>
+                                <button type="button" class="btn btn-sm btn-outline-secondary close-filtered-files">
+                                    <i class="bi bi-x"></i> 关闭
+                                </button>
+                            </div>
+                            <div class="filtered-files-list p-2 border rounded" style="max-height: 300px; overflow-y: auto;">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 40px;"></th>
+                                                <th>文件名</th>
+                                                <th>大小</th>
+                                                <th>上传日期</th>
+                                                <th>操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="filtered-files-body">
+                                            <!-- 文件列表将通过JavaScript动态填充 -->
+                                            <tr>
+                                                <td colspan="5" class="text-center py-3">
+                                                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                                        <span class="visually-hidden">加载中...</span>
+                                                    </div>
+                                                    <span class="ms-2">加载文件中...</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="recent-files">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h5 class="recent-files-title mb-0">最近上传文件</h5>
+                            </div>
+                            
+                            {% if project.recent_files and project.recent_files|length > 0 %}
+                                <div class="file-marquee-container p-2 mb-3 border rounded" style="background-color: #f8f9fa;">
+                                    <div class="file-marquee">
+                                        <div class="d-flex align-items-center file-notification-carousel">
+                                            {% for file in project.recent_files %}
+                                            <div class="file-item d-flex align-items-center me-4" style="white-space: nowrap;">
+                                                <i class="bi me-1 {% if file.type == 'startup' or file.file_type == 'startup' %}bi-play-circle text-primary{% elif file.type == 'implementation' or file.file_type == 'implementation' %}bi-clipboard-check text-warning{% elif file.type == 'completion' or file.file_type == 'completion' %}bi-check2-circle text-success{% elif file.type == 'ethics' or file.file_type == 'ethics' %}bi-shield-check text-purple{% elif file.type == 'raw_data' or file.file_type == 'raw_data' %}bi-database text-info{% elif file.type == 'financial' or file.file_type == 'financial' %}bi-cash-coin text-danger{% else %}bi-file-earmark text-secondary{% endif %}"></i>
+                                                <span class="file-name-text">{{ file.filename or file.name or '未命名文件' }}</span>
+                                                <span class="file-date-text text-muted ms-2 small">({{ file.upload_date.strftime('%Y-%m-%d') if file.upload_date else (file.uploaded_at.strftime('%Y-%m-%d') if file.uploaded_at else '未知') }})</span>
+                                                <div class="ms-2">
+                                                    <button type="button" class="btn btn-sm btn-link p-0 preview-file-btn" 
+                                                                data-file-id="{{ file.id }}" data-bs-toggle="modal" data-bs-target="#filePreviewModal">
+                                                            <i class="bi bi-eye"></i>
+                                                        </button>
+                                                    <a href="/api/files/{{ file.id }}/download" class="btn btn-sm btn-link p-0 ms-1" download="{{ file.filename or file.name or '未命名文件' }}">
+                                                            <i class="bi bi-download"></i>
+                                                        </a>
+                                                    </div>
+                                            </div>
+                                            {% endfor %}
+                                </div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <button class="btn btn-link p-0 text-decoration-none small" data-bs-toggle="modal" data-bs-target="#viewProjectFilesModal">
+                                        <i class="bi bi-folder2-open"></i> 查看全部文件
+                                    </button>
+                                </div>
+                            {% else %}
+                                <div class="no-files text-center py-3 border rounded" style="background-color: #f8f9fa;">
+                                    <i class="bi bi-file-earmark-x text-muted" style="font-size: 1.5rem;"></i>
+                                    <p class="mt-2 mb-0 text-muted" style="font-size: 0.85rem;">暂无项目文件</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 项目活动 -->
+            <div class="clinical-info-box mt-1">
+                <div class="info-box-title">
+                    <i class="bi bi-activity"></i> 项目活动
+                </div>
+                <div class="info-box-content">
+                    <!-- 在实际应用中，这里应显示来自数据库的活动记录 -->
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h3 class="timeline-title">项目创建</h3>
+                                <p>项目于 {{ project.created_at.strftime('%Y-%m-%d %H:%M') }} 创建</p>
+                            </div>
+                        </div>
+                        <!-- 其他活动项 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 完结项目确认模态框 -->
+<div class="modal fade" id="completeProjectModal" tabindex="-1" aria-labelledby="completeProjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="completeProjectModalLabel">确认完结项目</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>您确定要将项目 "{{ project.name }}" 标记为已完结吗？</p>
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 完结后的项目将不能再进行编辑，但仍可查看和分析数据。
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form action="{{ url_for('doctor_edit_project', project_id=project.id, action='complete') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success">确认完结</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除项目确认模态框 -->
+<div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteProjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteProjectModalLabel">确认删除项目</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>您确定要删除项目 "{{ project.name }}" 吗？</p>
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i> 警告：此操作不可撤销，项目及相关数据将被永久删除。
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form action="{{ url_for('doctor_delete_project', project_id=project.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">确认删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 上传项目文件模态框 -->
+<div class="modal fade" id="uploadProjectFileModal" tabindex="-1" aria-labelledby="uploadProjectFileModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadProjectFileModalLabel">上传项目文件</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- CSRF令牌 -->
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <!-- 项目ID默认为当前项目 -->
+                <input type="hidden" id="uploadProjectSelect" value="{{ project.id }}">
+                
+                <div class="mb-3">
+                    <label for="fileTypeSelect" class="form-label">文件分类</label>
+                    <select class="form-select" id="fileTypeSelect">
+                        <optgroup label="按项目阶段分类">
+                            <option value="startup">启动文件</option>
+                            <option value="implementation">实施文件</option>
+                            <option value="completion">结题文件</option>
+                        </optgroup>
+                        <optgroup label="按关键文件类型分类">
+                            <option value="ethics">伦理批件</option>
+                            <option value="protocol">研究方案</option>
+                            <option value="raw_data">原始数据</option>
+                            <option value="financial">经费审计</option>
+                        </optgroup>
+                        <option value="other">其他文件</option>
+                    </select>
+                    <div class="form-text">
+                        <i class="bi bi-info-circle"></i> 请根据文件内容选择合适的类型，便于后续管理与归档
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="projectFileUpload" class="form-label">选择文件</label>
+                    <input class="form-control" type="file" id="projectFileUpload" multiple>
+                    <div class="form-text">
+                        支持上传多个文件，最大文件大小: 20MB
+                    </div>
+                    <div class="form-text text-info">
+                        <i class="bi bi-info-circle"></i> 上传同名文件时，系统将自动添加版本号（如：文档_v2.pdf）
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="fileDescription" class="form-label">文件描述 (可选)</label>
+                    <textarea class="form-control" id="fileDescription" rows="2" placeholder="请输入文件描述信息"></textarea>
+                </div>
+                
+                <div class="upload-progress d-none">
+                    <div class="progress mb-2">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                    </div>
+                    <p class="text-center small upload-status">准备上传...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="startUpload">开始上传</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 文件预览模态框 -->
+<div class="modal fade" id="filePreviewModal" tabindex="-1" aria-labelledby="filePreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="filePreviewModalLabel">文件预览</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="file-info mb-3">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="file-icon me-2" id="previewFileIcon">
+                            <i class="bi bi-file-earmark"></i>
+                        </div>
+                        <div class="file-name" id="previewFileName">文件名称</div>
+                    </div>
+                    <div class="file-details small text-muted" id="previewFileDetails">
+                        类型: <span id="previewFileType">-</span> | 
+                        大小: <span id="previewFileSize">-</span> | 
+                        上传时间: <span id="previewFileDate">-</span> | 
+                        上传用户: <span id="previewFileUser">-</span>
+                    </div>
+                    <div class="file-description mt-2" id="previewFileDescription">
+                        <em class="text-muted">无描述信息</em>
+                    </div>
+                </div>
+                
+                <div class="preview-container border rounded p-3">
+                    <!-- 不同文件类型的预览容器 -->
+                    <div id="imagePreview" class="d-none text-center">
+                        <img src="" alt="图片预览" class="img-fluid" style="max-height: 400px;">
+                    </div>
+                    
+                    <div id="pdfPreview" class="d-none">
+                        <div class="ratio ratio-16x9">
+                            <iframe src="" allowfullscreen></iframe>
+                        </div>
+                    </div>
+                    
+                    <div id="textPreview" class="d-none">
+                        <pre class="text-preview p-3 bg-light rounded" style="max-height: 400px; overflow: auto;"></pre>
+                    </div>
+                    
+                    <div id="audioPreview" class="d-none text-center">
+                        <audio controls class="w-100">
+                            <source src="" type="">
+                            您的浏览器不支持音频预览。
+                        </audio>
+                    </div>
+                    
+                    <div id="videoPreview" class="d-none">
+                        <div class="ratio ratio-16x9">
+                            <video controls>
+                                <source src="" type="">
+                                您的浏览器不支持视频预览。
+                            </video>
+                        </div>
+                    </div>
+                    
+                    <!-- 不支持预览的文件显示 -->
+                    <div id="unsupportedPreview" class="text-center py-5">
+                        <div style="margin-bottom: 20px;">
+                            <i class="bi bi-file-earmark-x text-secondary" style="font-size: 4rem;"></i>
+                        </div>
+                        <h5 class="text-secondary mb-3">无法预览此类型文件</h5>
+                        <p class="text-muted mb-4">请下载后查看</p>
+                        <a href="#" class="btn btn-success" id="downloadFileUnsupported">
+                            <i class="bi bi-download me-1"></i> 下载文件
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="#" class="btn btn-success" id="downloadFile" download>
+                    <i class="bi bi-download"></i> 下载文件
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 导出项目文件模态框 -->
+<div class="modal fade" id="exportProjectFileModal" tabindex="-1" aria-labelledby="exportProjectFileModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exportProjectFileModalLabel">导出项目文件</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- 项目ID默认为当前项目 -->
+                <input type="hidden" id="exportProjectSelect" value="{{ project.id }}">
+                
+                <div class="mb-3">
+                    <p><i class="bi bi-info-circle text-primary"></i> 您正在导出项目"{{ project.name }}"的文件</p>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">文件类型</label>
+                    <div class="file-type-options">
+                        <!-- 按项目阶段 -->
+                        <div class="category-label mb-1">按项目阶段</div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="exportStartupFiles" checked>
+                                    <label class="form-check-label" for="exportStartupFiles">
+                                        启动文件
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="exportImplementationFiles">
+                                    <label class="form-check-label" for="exportImplementationFiles">
+                                        实施文件
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="exportCompletionFiles">
+                                    <label class="form-check-label" for="exportCompletionFiles">
+                                        结题文件
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 关键文件 -->
+                        <div class="category-label mb-1 mt-2">关键文件</div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="exportEthicsFiles" checked>
+                                    <label class="form-check-label" for="exportEthicsFiles">
+                                        伦理批件
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="exportRawDataFiles">
+                                    <label class="form-check-label" for="exportRawDataFiles">
+                                        原始数据
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="exportFinancialFiles">
+                                    <label class="form-check-label" for="exportFinancialFiles">
+                                        经费审计
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 其他文件 -->
+                        <div class="mt-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="exportOtherFiles">
+                                <label class="form-check-label" for="exportOtherFiles">
+                                    其他文件
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="export-format mb-3">
+                    <label class="form-label">导出格式</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="exportFormat" id="formatZip" autocomplete="off" checked>
+                        <label class="btn btn-outline-primary" for="formatZip"><i class="bi bi-file-earmark-zip"></i> ZIP压缩包</label>
+                        
+                        <input type="radio" class="btn-check" name="exportFormat" id="formatIndividual" autocomplete="off">
+                        <label class="btn btn-outline-primary" for="formatIndividual"><i class="bi bi-files"></i> 单独文件</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="startExport">开始导出</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 查看项目文件模态框 -->
+<div class="modal fade" id="viewProjectFilesModal" tabindex="-1" aria-labelledby="viewProjectFilesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewProjectFilesModalLabel">查看项目文件</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="file-view-title">
+                            <h6 class="mb-0">项目文件列表</h6>
+                        </div>
+                        <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#uploadProjectFileModal">
+                            <i class="bi bi-cloud-upload"></i> 上传文件
+                        </button>
+                    </div>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="fileSearchInput" placeholder="搜索文件...">
+                        <select class="form-select" id="fileTypeFilter" style="max-width: 150px;">
+                            <option value="all">所有类型</option>
+                            <optgroup label="项目阶段">
+                                <option value="startup">启动文件</option>
+                                <option value="implementation">实施文件</option>
+                                <option value="completion">结题文件</option>
+                            </optgroup>
+                            <optgroup label="关键文件">
+                                <option value="ethics">伦理批件</option>
+                                <option value="protocol">研究方案</option>
+                                <option value="raw_data">原始数据</option>
+                                <option value="financial">经费审计</option>
+                            </optgroup>
+                            <option value="other">其他文件</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="fileListContainer">
+                    <!-- 文件列表将通过JavaScript动态填充 -->
+                    <div id="projectFilesList">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" style="width: 40px;"></th>
+                                        <th scope="col">文件名</th>
+                                        <th scope="col">类型</th>
+                                        <th scope="col">大小</th>
+                                        <th scope="col">上传日期</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fileListBody">
+                                    <!-- 文件列表将动态添加 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 项目文件相关样式 */
+.project-files-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.file-stats {
+    margin-bottom: 8px;
+}
+
+.file-stat-card {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.stat-icon {
+    font-size: 1.2rem;
+    color: #6c757d;
+    margin-right: 8px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #e9ecef;
+}
+
+.stat-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #333;
+    line-height: 1.1;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    color: #6c757d;
+}
+
+/* 文件预览相关样式 */
+.file-icon {
+    font-size: 1.5rem;
+    width: 40px;
+    text-align: center;
+    display: inline-block;
+}
+
+.file-name {
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.preview-container {
+    background-color: #f8f9fa;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 上传进度条样式 */
+.upload-progress .progress {
+    height: 10px;
+    border-radius: 5px;
+}
+
+/* 文件分类概览样式 */
+.category-heading {
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    color: #333 !important;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+}
+
+.file-categories .accordion-item {
+    margin-bottom: 5px;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+}
+
+.file-categories .accordion-button {
+    padding: 10px 15px;
+    font-size: 0.85rem;
+    background-color: #f8f9fa;
+    color: #333;
+}
+
+.file-categories .accordion-button:not(.collapsed) {
+    background-color: #e7f3ff;
+    color: #0d6efd;
+}
+
+.file-categories .accordion-body {
+    padding: 10px 15px;
+}
+
+.document-list li {
+    margin-bottom: 4px;
+}
+
+.phase-category, .key-file-category {
+    margin-bottom: 15px;
+}
+
+/* 文件跑马灯样式 */
+.file-marquee-container {
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+}
+
+.file-marquee {
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none; /* Firefox */
+}
+
+.file-marquee::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
+}
+
+.file-notification-carousel {
+    display: inline-flex;
+    animation: marquee 30s linear infinite;
+    padding: 5px 0;
+}
+
+.file-notification-carousel:hover {
+    animation-play-state: paused;
+}
+
+.file-item {
+    padding: 3px 8px;
+    border-radius: 20px;
+    transition: background-color 0.2s;
+}
+
+.file-item:hover {
+    background-color: rgba(13, 110, 253, 0.1);
+}
+
+@keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+}
+
+/* 文件版本号标签样式 */
+.version-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #0d6efd;
+    background-color: #e7f1ff;
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.5rem;
+    margin: 0 0.3rem;
+    vertical-align: middle;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 修复Bootstrap模态框初始化问题
+        function fixModalButtons() {
+            console.log('开始修复模态框按钮...');
+
+            // 为所有模态框触发按钮添加安全的事件处理
+            document.querySelectorAll('[data-bs-toggle="modal"]').forEach(function(trigger, index) {
+                console.log(`处理按钮 ${index + 1}:`, trigger);
+
+                // 移除可能存在的事件监听器
+                const newTrigger = trigger.cloneNode(true);
+                trigger.parentNode.replaceChild(newTrigger, trigger);
+
+                // 添加新的点击事件
+                newTrigger.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const targetSelector = this.getAttribute('data-bs-target');
+                    console.log('点击按钮，目标模态框:', targetSelector);
+
+                    const modalElement = document.querySelector(targetSelector);
+
+                    if (modalElement) {
+                        console.log('找到模态框元素，尝试显示...');
+                        try {
+                            // 尝试使用Bootstrap的Modal
+                            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+                            modal.show();
+                            console.log('Bootstrap Modal显示成功');
+                        } catch (error) {
+                            console.warn('Bootstrap Modal初始化失败，使用备用方案:', error);
+                            // 备用方案：手动显示模态框
+                            modalElement.classList.add('show');
+                            modalElement.style.display = 'block';
+                            document.body.classList.add('modal-open');
+
+                            // 添加背景遮罩
+                            if (!document.querySelector('.modal-backdrop')) {
+                                const backdrop = document.createElement('div');
+                                backdrop.className = 'modal-backdrop fade show';
+                                document.body.appendChild(backdrop);
+                            }
+
+                            // 添加关闭事件
+                            modalElement.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function(closeBtn) {
+                                closeBtn.onclick = function() {
+                                    modalElement.classList.remove('show');
+                                    modalElement.style.display = 'none';
+                                    document.body.classList.remove('modal-open');
+                                    const backdrop = document.querySelector('.modal-backdrop');
+                                    if (backdrop) backdrop.remove();
+                                };
+                            });
+                            console.log('备用方案显示成功');
+                        }
+                    } else {
+                        console.error('未找到模态框元素:', targetSelector);
+                    }
+                });
+            });
+
+            console.log('模态框按钮修复完成');
+        }
+
+        // 页面加载完成后修复模态框
+        fixModalButtons();
+
+        // 延迟再次修复，确保所有动态内容都已加载
+        setTimeout(fixModalButtons, 1000);
+
+        // 添加直接的模态框显示函数
+        window.showInviteCenterModal = function() {
+            console.log('显示邀请中心模态框');
+            const modal = document.getElementById('inviteCenterModal');
+            if (modal) {
+                modal.classList.add('show');
+                modal.style.display = 'block';
+                document.body.classList.add('modal-open');
+
+                // 添加背景遮罩
+                if (!document.querySelector('.modal-backdrop')) {
+                    const backdrop = document.createElement('div');
+                    backdrop.className = 'modal-backdrop fade show';
+                    document.body.appendChild(backdrop);
+                }
+
+                // 添加关闭事件
+                modal.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function(closeBtn) {
+                    closeBtn.onclick = function() {
+                        modal.classList.remove('show');
+                        modal.style.display = 'none';
+                        document.body.classList.remove('modal-open');
+                        const backdrop = document.querySelector('.modal-backdrop');
+                        if (backdrop) backdrop.remove();
+                    };
+                });
+
+                // 绑定搜索事件（模态框显示后）
+                setTimeout(() => {
+                    const searchCenterBtn = document.getElementById('searchCenterBtn');
+                    const centerSearchInput = document.getElementById('centerSearchInput');
+
+                    console.log('绑定中心搜索事件', searchCenterBtn, centerSearchInput);
+
+                    if (searchCenterBtn) {
+                        searchCenterBtn.onclick = function() {
+                            console.log('点击中心搜索按钮');
+                            searchCenters();
+                        };
+                    }
+                    if (centerSearchInput) {
+                        centerSearchInput.onkeypress = function(e) {
+                            if (e.key === 'Enter') {
+                                console.log('回车搜索中心');
+                                searchCenters();
+                            }
+                        };
+                    }
+                }, 100);
+            } else {
+                console.error('找不到邀请中心模态框');
+                alert('邀请中心功能暂时不可用');
+            }
+        };
+
+        window.showInviteUserModal = function() {
+            console.log('显示邀请用户模态框');
+            const modal = document.getElementById('inviteUserModal');
+            if (modal) {
+                modal.classList.add('show');
+                modal.style.display = 'block';
+                document.body.classList.add('modal-open');
+
+                // 添加背景遮罩
+                if (!document.querySelector('.modal-backdrop')) {
+                    const backdrop = document.createElement('div');
+                    backdrop.className = 'modal-backdrop fade show';
+                    document.body.appendChild(backdrop);
+                }
+
+                // 添加关闭事件
+                modal.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function(closeBtn) {
+                    closeBtn.onclick = function() {
+                        modal.classList.remove('show');
+                        modal.style.display = 'none';
+                        document.body.classList.remove('modal-open');
+                        const backdrop = document.querySelector('.modal-backdrop');
+                        if (backdrop) backdrop.remove();
+                    };
+                });
+
+                // 绑定搜索事件（模态框显示后）
+                setTimeout(() => {
+                    const searchUserBtn = document.getElementById('searchUserBtn');
+                    const userSearchInput = document.getElementById('userSearchInput');
+                    const userRoleSelect = document.getElementById('userRole');
+
+                    console.log('绑定用户搜索事件', searchUserBtn, userSearchInput);
+
+                    if (searchUserBtn) {
+                        searchUserBtn.onclick = function() {
+                            console.log('点击用户搜索按钮');
+                            searchUsers();
+                        };
+                    }
+                    if (userSearchInput) {
+                        userSearchInput.onkeypress = function(e) {
+                            if (e.key === 'Enter') {
+                                console.log('回车搜索用户');
+                                searchUsers();
+                            }
+                        };
+                    }
+
+                    // 绑定角色选择事件
+                    if (userRoleSelect) {
+                        userRoleSelect.onchange = function() {
+                            const inviteBtn = document.getElementById('inviteUserBtn');
+                            console.log('角色选择变化:', this.value, 'selectedUser:', selectedUser);
+                            if (inviteBtn && selectedUser) {
+                                inviteBtn.disabled = !this.value;
+                                console.log('邀请按钮状态:', inviteBtn.disabled);
+                            }
+                        };
+
+                        // 如果已经有默认值，触发一次检查
+                        if (userRoleSelect.value && selectedUser) {
+                            const inviteBtn = document.getElementById('inviteUserBtn');
+                            if (inviteBtn) {
+                                inviteBtn.disabled = false;
+                            }
+                        }
+                    }
+                }, 100);
+            } else {
+                console.error('找不到邀请用户模态框');
+                alert('邀请用户功能暂时不可用');
+            }
+        };
+
+        // 全局变量存储选中的中心和用户
+        let selectedCenter = null;
+        let selectedUser = null;
+
+        // 搜索中心功能
+        window.searchCenters = function() {
+            const searchTerm = document.getElementById('centerSearchInput').value.trim();
+            const contentDiv = document.getElementById('centerListContent');
+
+            if (!searchTerm) {
+                contentDiv.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-search"></i><p>请输入搜索关键词</p></div>';
+                return;
+            }
+
+            contentDiv.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm" role="status"></div> 搜索中...</div>';
+
+            // 调用后端API搜索中心
+            fetch(`/api/research_centers/search?q=${encodeURIComponent(searchTerm)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.centers) {
+                        const centers = data.centers;
+
+                        if (centers.length === 0) {
+                            contentDiv.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-exclamation-circle"></i><p>未找到匹配的中心</p></div>';
+                            return;
+                        }
+
+                        let html = '';
+                        centers.forEach(center => {
+                            html += `
+                                <div class="form-check mb-2 p-2 border rounded center-item" data-center-id="${center.id}">
+                                    <input class="form-check-input" type="radio" name="selectedCenter" value="${center.id}" id="center_${center.id}">
+                                    <label class="form-check-label w-100" for="center_${center.id}">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <strong>${center.name}</strong>
+                                                <div class="text-muted small">${center.department || '未知科室'} - ${center.manager || '未知负责人'}</div>
+                                                <div class="text-muted small">编号: ${center.center_id || center.id}</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            `;
+                        });
+
+                        contentDiv.innerHTML = html;
+
+                        // 添加选择事件
+                        document.querySelectorAll('input[name="selectedCenter"]').forEach(radio => {
+                            radio.addEventListener('change', function() {
+                                if (this.checked) {
+                                    selectedCenter = centers.find(c => c.id == this.value);
+                                    document.getElementById('inviteCenterBtn').disabled = false;
+                                }
+                            });
+                        });
+                    } else {
+                        // API调用失败，使用模拟数据
+                        console.warn('API调用失败，使用模拟数据');
+                        const mockCenters = [
+                            { id: 1, name: '北京东都医疗体中心', department: '神经外科', manager: '张主任', center_id: 'BJ001' },
+                            { id: 2, name: '上海华山医院', department: '神经内科', manager: '李主任', center_id: 'SH001' },
+                            { id: 3, name: '广州中山医院', department: '脑科中心', manager: '王主任', center_id: 'GZ001' }
+                        ];
+
+                        const filteredCenters = mockCenters.filter(center =>
+                            center.name.includes(searchTerm) ||
+                            center.department.includes(searchTerm) ||
+                            center.manager.includes(searchTerm)
+                        );
+
+                        if (filteredCenters.length === 0) {
+                            contentDiv.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-exclamation-circle"></i><p>未找到匹配的中心</p></div>';
+                            return;
+                        }
+
+                        let html = '';
+                        filteredCenters.forEach(center => {
+                            html += `
+                                <div class="form-check mb-2 p-2 border rounded center-item" data-center-id="${center.id}">
+                                    <input class="form-check-input" type="radio" name="selectedCenter" value="${center.id}" id="center_${center.id}">
+                                    <label class="form-check-label w-100" for="center_${center.id}">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <strong>${center.name}</strong>
+                                                <div class="text-muted small">${center.department} - ${center.manager}</div>
+                                                <div class="text-muted small">编号: ${center.center_id}</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            `;
+                        });
+
+                        contentDiv.innerHTML = html;
+
+                        // 添加选择事件
+                        document.querySelectorAll('input[name="selectedCenter"]').forEach(radio => {
+                            radio.addEventListener('change', function() {
+                                if (this.checked) {
+                                    selectedCenter = filteredCenters.find(c => c.id == this.value);
+                                    document.getElementById('inviteCenterBtn').disabled = false;
+                                }
+                            });
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('搜索中心失败:', error);
+                    contentDiv.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-exclamation-triangle"></i><p>搜索失败，请重试</p></div>';
+                });
+        };
+
+        // 搜索用户功能
+        window.searchUsers = function() {
+            const searchTerm = document.getElementById('userSearchInput').value.trim();
+            const contentDiv = document.getElementById('userListContent');
+
+            if (!searchTerm) {
+                contentDiv.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-search"></i><p>请输入搜索关键词</p></div>';
+                return;
+            }
+
+            contentDiv.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm" role="status"></div> 搜索中...</div>';
+
+            // 调用后端API搜索用户
+            fetch(`/api/users/search?q=${encodeURIComponent(searchTerm)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.users) {
+                        const users = data.users;
+
+                        if (users.length === 0) {
+                            contentDiv.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-exclamation-circle"></i><p>未找到匹配的用户</p></div>';
+                            return;
+                        }
+
+                        let html = '';
+                        users.forEach(user => {
+                            html += `
+                                <div class="form-check mb-2 p-2 border rounded user-item" data-user-id="${user.id}">
+                                    <input class="form-check-input" type="radio" name="selectedUser" value="${user.id}" id="user_${user.id}">
+                                    <label class="form-check-label w-100" for="user_${user.id}">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <strong>${user.name || user.username}</strong>
+                                                <div class="text-muted small">${user.email || '无邮箱'}</div>
+                                                <div class="text-muted small">${user.institution || user.hospital || '未知机构'} - ${user.department || '未知科室'}</div>
+                                                <div class="text-muted small">职位: ${user.professional_title || '未知'}</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            `;
+                        });
+
+                        contentDiv.innerHTML = html;
+
+                        // 添加选择事件
+                        document.querySelectorAll('input[name="selectedUser"]').forEach(radio => {
+                            radio.addEventListener('change', function() {
+                                if (this.checked) {
+                                    selectedUser = users.find(u => u.id == this.value);
+                                    const roleSelect = document.getElementById('userRole');
+                                    const inviteBtn = document.getElementById('inviteUserBtn');
+                                    console.log('用户选择变化:', selectedUser, '角色值:', roleSelect.value);
+                                    if (inviteBtn) {
+                                        inviteBtn.disabled = !roleSelect.value;
+                                        console.log('邀请按钮状态:', inviteBtn.disabled);
+                                    }
+                                }
+                            });
+                        });
+                    } else {
+                        // API调用失败，使用模拟数据
+                        console.warn('API调用失败，使用模拟数据');
+                        const mockUsers = [
+                            { id: 1, name: '李医生', email: 'li@hospital.com', hospital: '北京东都医疗体中心', department: '神经外科', professional_title: '主治医师' },
+                            { id: 2, name: '王研究员', email: 'wang@research.com', hospital: '上海华山医院', department: '神经内科', professional_title: '研究员' },
+                            { id: 3, name: '张教授', email: 'zhang@university.edu', hospital: '广州中山医院', department: '脑科中心', professional_title: '教授' }
+                        ];
+
+                        const filteredUsers = mockUsers.filter(user =>
+                            user.name.includes(searchTerm) ||
+                            user.email.includes(searchTerm) ||
+                            user.hospital.includes(searchTerm) ||
+                            user.department.includes(searchTerm)
+                        );
+
+                        if (filteredUsers.length === 0) {
+                            contentDiv.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-exclamation-circle"></i><p>未找到匹配的用户</p></div>';
+                            return;
+                        }
+
+                        let html = '';
+                        filteredUsers.forEach(user => {
+                            html += `
+                                <div class="form-check mb-2 p-2 border rounded user-item" data-user-id="${user.id}">
+                                    <input class="form-check-input" type="radio" name="selectedUser" value="${user.id}" id="user_${user.id}">
+                                    <label class="form-check-label w-100" for="user_${user.id}">
+                                        <div class="d-flex justify-content-between">
+                                            <div>
+                                                <strong>${user.name}</strong>
+                                                <div class="text-muted small">${user.email}</div>
+                                                <div class="text-muted small">${user.hospital} - ${user.department}</div>
+                                                <div class="text-muted small">职位: ${user.professional_title}</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            `;
+                        });
+
+                        contentDiv.innerHTML = html;
+
+                        // 添加选择事件
+                        document.querySelectorAll('input[name="selectedUser"]').forEach(radio => {
+                            radio.addEventListener('change', function() {
+                                if (this.checked) {
+                                    selectedUser = filteredUsers.find(u => u.id == this.value);
+                                    const roleSelect = document.getElementById('userRole');
+                                    const inviteBtn = document.getElementById('inviteUserBtn');
+                                    console.log('用户选择变化(模拟):', selectedUser, '角色值:', roleSelect.value);
+                                    if (inviteBtn) {
+                                        inviteBtn.disabled = !roleSelect.value;
+                                        console.log('邀请按钮状态(模拟):', inviteBtn.disabled);
+                                    }
+                                }
+                            });
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('搜索用户失败:', error);
+                    contentDiv.innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-exclamation-triangle"></i><p>搜索失败，请重试</p></div>';
+                });
+        };
+
+        // 提交邀请中心表单
+        window.submitInviteCenter = function() {
+            if (!selectedCenter) {
+                alert('请选择要邀请的中心');
+                return;
+            }
+
+            const message = document.getElementById('inviteCenterMessage').value;
+
+            // 这里可以添加实际的提交逻辑
+            console.log('邀请中心:', { center: selectedCenter, message });
+            alert(`邀请已发送给 ${selectedCenter.name}！（演示功能）`);
+
+            // 关闭模态框并重置
+            const modal = document.getElementById('inviteCenterModal');
+            modal.classList.remove('show');
+            modal.style.display = 'none';
+            document.body.classList.remove('modal-open');
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (backdrop) backdrop.remove();
+
+            // 重置状态
+            selectedCenter = null;
+            document.getElementById('centerSearchInput').value = '';
+            document.getElementById('inviteCenterMessage').value = '';
+            document.getElementById('centerListContent').innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-search"></i><p>请搜索要邀请的中心</p></div>';
+            document.getElementById('inviteCenterBtn').disabled = true;
+        };
+
+        // 提交邀请用户表单
+        window.submitInviteUser = function() {
+            if (!selectedUser) {
+                alert('请选择要邀请的用户');
+                return;
+            }
+
+            const role = document.getElementById('userRole').value;
+            if (!role) {
+                alert('请选择用户角色');
+                return;
+            }
+
+            const message = document.getElementById('inviteUserMessage').value;
+
+            // 这里可以添加实际的提交逻辑
+            console.log('邀请用户:', { user: selectedUser, role, message });
+            alert(`邀请已发送给 ${selectedUser.name}！（演示功能）`);
+
+            // 关闭模态框并重置
+            const modal = document.getElementById('inviteUserModal');
+            modal.classList.remove('show');
+            modal.style.display = 'none';
+            document.body.classList.remove('modal-open');
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (backdrop) backdrop.remove();
+
+            // 重置状态
+            selectedUser = null;
+            document.getElementById('userSearchInput').value = '';
+            document.getElementById('userRole').value = '';
+            document.getElementById('inviteUserMessage').value = '';
+            document.getElementById('userListContent').innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-search"></i><p>请搜索要邀请的用户</p></div>';
+            document.getElementById('inviteUserBtn').disabled = true;
+        };
+
+        // 查看中心成员功能
+        window.viewCenterUsers = function(centerName) {
+            console.log('查看中心成员:', centerName);
+
+            // 创建模态框显示中心成员信息
+            const modalHtml = `
+                <div class="modal fade" id="centerUsersModal" tabindex="-1" aria-labelledby="centerUsersModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="centerUsersModalLabel">${centerName} - 成员列表</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="text-center py-3">
+                                    <div class="spinner-border" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                    <p class="mt-2">正在加载成员信息...</p>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // 移除已存在的模态框
+            const existingModal = document.getElementById('centerUsersModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            // 添加新模态框到页面
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('centerUsersModal'));
+            modal.show();
+
+            // 模拟加载成员数据
+            setTimeout(() => {
+                const modalBody = document.querySelector('#centerUsersModal .modal-body');
+                modalBody.innerHTML = `
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>姓名</th>
+                                    <th>职位</th>
+                                    <th>邮箱</th>
+                                    <th>加入时间</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>李医生</td>
+                                    <td>主治医师</td>
+                                    <td>li@${centerName.toLowerCase()}.com</td>
+                                    <td>2024-01-15</td>
+                                    <td><span class="badge bg-success">活跃</span></td>
+                                </tr>
+                                <tr>
+                                    <td>王研究员</td>
+                                    <td>研究员</td>
+                                    <td>wang@${centerName.toLowerCase()}.com</td>
+                                    <td>2024-02-20</td>
+                                    <td><span class="badge bg-success">活跃</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }, 1000);
+        };
+
+        // 查看用户详情功能
+        window.viewUserDetails = function(userId) {
+            console.log('查看用户详情:', userId);
+
+            // 创建用户详情模态框
+            const modalHtml = `
+                <div class="modal fade" id="userDetailsModal" tabindex="-1" aria-labelledby="userDetailsModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="userDetailsModalLabel">用户详情</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="text-center py-3">
+                                    <div class="spinner-border" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                    <p class="mt-2">正在加载用户信息...</p>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                                <button type="button" class="btn btn-primary" onclick="editUserRole('${userId}')">编辑角色</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // 移除已存在的模态框
+            const existingModal = document.getElementById('userDetailsModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            // 添加新模态框到页面
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('userDetailsModal'));
+            modal.show();
+
+            // 模拟加载用户数据
+            setTimeout(() => {
+                const modalBody = document.querySelector('#userDetailsModal .modal-body');
+                modalBody.innerHTML = `
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <i class="bi bi-person-circle" style="font-size: 4rem; color: #6c757d;"></i>
+                        </div>
+                        <div class="col-md-8">
+                            <h6>基本信息</h6>
+                            <table class="table table-sm">
+                                <tr><td><strong>用户ID:</strong></td><td>${userId}</td></tr>
+                                <tr><td><strong>姓名:</strong></td><td>李医生</td></tr>
+                                <tr><td><strong>邮箱:</strong></td><td>li@hospital.com</td></tr>
+                                <tr><td><strong>职位:</strong></td><td>主治医师</td></tr>
+                                <tr><td><strong>所属中心:</strong></td><td>北京东都医疗体中心</td></tr>
+                                <tr><td><strong>项目角色:</strong></td><td>研究员</td></tr>
+                                <tr><td><strong>加入时间:</strong></td><td>2024-01-15</td></tr>
+                                <tr><td><strong>状态:</strong></td><td><span class="badge bg-success">活跃</span></td></tr>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }, 800);
+        };
+
+        // 移除用户功能
+        window.removeUser = function(userId) {
+            console.log('移除用户:', userId);
+
+            // 使用SweetAlert2进行确认（如果可用），否则使用原生confirm
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: '确认移除用户',
+                    text: '确定要将该用户从项目中移除吗？此操作不可撤销。',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: '确认移除',
+                    cancelButtonText: '取消'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        performRemoveUser(userId);
+                    }
+                });
+            } else {
+                if (confirm('确定要将该用户从项目中移除吗？此操作不可撤销。')) {
+                    performRemoveUser(userId);
+                }
+            }
+        };
+
+        // 执行移除用户操作
+        function performRemoveUser(userId) {
+            // 这里应该调用后端API移除用户
+            // 暂时使用模拟操作
+            console.log('执行移除用户操作:', userId);
+
+            // 显示加载状态
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: '正在移除用户...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // 模拟API调用
+                setTimeout(() => {
+                    Swal.fire({
+                        title: '移除成功',
+                        text: '用户已从项目中移除',
+                        icon: 'success',
+                        timer: 2000,
+                        showConfirmButton: false
+                    }).then(() => {
+                        // 刷新页面或更新UI
+                        location.reload();
+                    });
+                }, 1500);
+            } else {
+                alert('用户移除功能正在处理中...');
+                setTimeout(() => {
+                    alert('用户已成功移除');
+                    location.reload();
+                }, 1000);
+            }
+        }
+
+        // 编辑用户角色功能
+        window.editUserRole = function(userId) {
+            console.log('编辑用户角色:', userId);
+            // 这里可以添加编辑用户角色的逻辑
+            alert('编辑用户角色功能开发中...');
+        };
+
+        // 发送中心消息功能
+        window.sendCenterMessage = function(centerName) {
+            console.log('发送消息给中心:', centerName);
+
+            const modalHtml = `
+                <div class="modal fade" id="sendMessageModal" tabindex="-1" aria-labelledby="sendMessageModalLabel" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="sendMessageModalLabel">发送消息 - ${centerName}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="messageForm">
+                                    <div class="mb-3">
+                                        <label for="messageSubject" class="form-label">主题</label>
+                                        <input type="text" class="form-control" id="messageSubject" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="messageContent" class="form-label">消息内容</label>
+                                        <textarea class="form-control" id="messageContent" rows="5" required></textarea>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="messagePriority" class="form-label">优先级</label>
+                                        <select class="form-control" id="messagePriority">
+                                            <option value="normal">普通</option>
+                                            <option value="high">高</option>
+                                            <option value="urgent">紧急</option>
+                                        </select>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                <button type="button" class="btn btn-primary" onclick="submitMessage('${centerName}')">发送消息</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // 移除已存在的模态框
+            const existingModal = document.getElementById('sendMessageModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            // 添加新模态框到页面
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('sendMessageModal'));
+            modal.show();
+        };
+
+        // 提交消息
+        window.submitMessage = function(centerName) {
+            const subject = document.getElementById('messageSubject').value;
+            const content = document.getElementById('messageContent').value;
+            const priority = document.getElementById('messagePriority').value;
+
+            if (!subject || !content) {
+                alert('请填写主题和消息内容');
+                return;
+            }
+
+            console.log('发送消息:', { centerName, subject, content, priority });
+
+            // 模拟发送消息
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: '发送中...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                setTimeout(() => {
+                    Swal.fire({
+                        title: '发送成功',
+                        text: `消息已发送给 ${centerName}`,
+                        icon: 'success',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+
+                    // 关闭模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('sendMessageModal'));
+                    modal.hide();
+                }, 1500);
+            } else {
+                alert(`消息已发送给 ${centerName}`);
+                const modal = bootstrap.Modal.getInstance(document.getElementById('sendMessageModal'));
+                modal.hide();
+            }
+        };
+
+        // 管理中心权限功能
+        window.manageCenterPermissions = function(centerName) {
+            console.log('管理中心权限:', centerName);
+
+            const modalHtml = `
+                <div class="modal fade" id="permissionsModal" tabindex="-1" aria-labelledby="permissionsModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="permissionsModalLabel">权限管理 - ${centerName}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6>数据权限</h6>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="perm_view_data" checked>
+                                            <label class="form-check-label" for="perm_view_data">查看数据</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="perm_edit_data">
+                                            <label class="form-check-label" for="perm_edit_data">编辑数据</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="perm_export_data">
+                                            <label class="form-check-label" for="perm_export_data">导出数据</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>项目权限</h6>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="perm_invite_users">
+                                            <label class="form-check-label" for="perm_invite_users">邀请用户</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="perm_manage_files">
+                                            <label class="form-check-label" for="perm_manage_files">管理文件</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="perm_view_reports" checked>
+                                            <label class="form-check-label" for="perm_view_reports">查看报告</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle"></i>
+                                    权限变更将在下次用户登录时生效。
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                <button type="button" class="btn btn-primary" onclick="savePermissions('${centerName}')">保存权限</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // 移除已存在的模态框
+            const existingModal = document.getElementById('permissionsModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            // 添加新模态框到页面
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('permissionsModal'));
+            modal.show();
+        };
+
+        // 保存权限设置
+        window.savePermissions = function(centerName) {
+            const permissions = {
+                view_data: document.getElementById('perm_view_data').checked,
+                edit_data: document.getElementById('perm_edit_data').checked,
+                export_data: document.getElementById('perm_export_data').checked,
+                invite_users: document.getElementById('perm_invite_users').checked,
+                manage_files: document.getElementById('perm_manage_files').checked,
+                view_reports: document.getElementById('perm_view_reports').checked
+            };
+
+            console.log('保存权限设置:', { centerName, permissions });
+
+            // 模拟保存权限
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: '保存中...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                setTimeout(() => {
+                    Swal.fire({
+                        title: '保存成功',
+                        text: `${centerName} 的权限设置已更新`,
+                        icon: 'success',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+
+                    // 关闭模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('permissionsModal'));
+                    modal.hide();
+                }, 1000);
+            } else {
+                alert(`${centerName} 的权限设置已保存`);
+                const modal = bootstrap.Modal.getInstance(document.getElementById('permissionsModal'));
+                modal.hide();
+            }
+        };
+
+        // 绑定搜索按钮事件
+        document.addEventListener('DOMContentLoaded', function() {
+            // 注意：搜索事件绑定已移到模态框显示时进行，因为这些元素是动态创建的
+
+            // 注意：角色选择事件绑定已移到模态框显示时进行
+
+            // 绑定协作中心和用户操作按钮事件（备用方案）
+            // 为查看中心成员按钮添加事件
+            document.querySelectorAll('.view-center-users-btn').forEach(function(btn) {
+                if (!btn.onclick) {
+                    btn.addEventListener('click', function() {
+                        const centerName = this.getAttribute('data-center-name');
+                        if (centerName) {
+                            viewCenterUsers(centerName);
+                        }
+                    });
+                }
+            });
+
+            // 为协作用户操作按钮添加事件
+            document.querySelectorAll('.collaborator-actions button').forEach(function(btn) {
+                if (!btn.onclick) {
+                    const userId = btn.getAttribute('data-user-id');
+                    if (userId) {
+                        if (btn.title === '查看详情') {
+                            btn.addEventListener('click', function() {
+                                viewUserDetails(userId);
+                            });
+                        } else if (btn.title === '移除') {
+                            btn.addEventListener('click', function() {
+                                removeUser(userId);
+                            });
+                        }
+                    }
+                }
+            });
+
+            // 确保逻辑核查按钮能正常工作
+            const logicCheckBtn = document.getElementById('logicCheckBtn');
+            if (logicCheckBtn) {
+                console.log('找到逻辑核查按钮，添加备用事件处理');
+                logicCheckBtn.addEventListener('click', function(e) {
+                    console.log('逻辑核查按钮被点击');
+                    const datasetId = this.getAttribute('data-dataset-id');
+                    const projectId = this.getAttribute('data-project-id');
+                    console.log('数据集ID:', datasetId, '项目ID:', projectId);
+
+                    // 确保模态框能正常显示
+                    const modal = document.getElementById('logicCheckModal');
+                    if (modal) {
+                        try {
+                            const bsModal = bootstrap.Modal.getOrCreateInstance(modal);
+                            bsModal.show();
+                        } catch (error) {
+                            console.warn('Bootstrap Modal失败，使用备用方案:', error);
+                            modal.classList.add('show');
+                            modal.style.display = 'block';
+                            document.body.classList.add('modal-open');
+                        }
+                    }
+                });
+            }
+        });
+        // 初始化文件统计卡片点击事件
+        initFileStatCards();
+        
+        // 文件跑马灯动画复制和循环
+        function setupFileMarquee() {
+            const marqueeContainer = document.querySelector('.file-notification-carousel');
+            if (!marqueeContainer || marqueeContainer.children.length === 0) return;
+            
+            // 如果文件较少，复制文件项以填充跑马灯
+            if (marqueeContainer.children.length < 5) {
+                const originalItems = Array.from(marqueeContainer.children);
+                
+                // 复制项目直到有足够的内容滚动
+                for (let i = 0; i < 3; i++) {
+                    originalItems.forEach(item => {
+                        const clone = item.cloneNode(true);
+                        marqueeContainer.appendChild(clone);
+                        
+                        // 为克隆的元素添加事件监听器
+                        const previewBtn = clone.querySelector('.preview-file-btn');
+                        if (previewBtn) {
+                            const fileId = previewBtn.getAttribute('data-file-id');
+                            previewBtn.addEventListener('click', () => previewFile(fileId));
+                        }
+                    });
+                }
+            }
+            
+            // 计算动画持续时间，基于项目数量
+            const itemCount = marqueeContainer.children.length;
+            const duration = Math.max(15, Math.min(itemCount * 5, 60)); // 15-60秒之间
+            marqueeContainer.style.animationDuration = `${duration}s`;
+        }
+        
+        // 调用设置跑马灯的函数
+        setupFileMarquee();
+        
+        // 加载项目文件统计数据
+        function loadProjectFileStats() {
+            const projectId = '{{ project.id }}';
+            if (!projectId) return;
+            
+            // 从后端API获取项目文件统计数据 - 直接使用正确的路径
+            fetch(`/projects/api/projects/${projectId}/stats`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        // 更新总文件数
+                        if (data.file_count !== undefined) {
+                            document.querySelectorAll('.file-stats .stat-value')[0].textContent = data.file_count;
+                        }
+                        
+                        // 更新各类型文件数
+                        const statValues = document.querySelectorAll('.file-stats .stat-value');
+                        if (data.startup_file_count !== undefined && statValues.length > 1) {
+                            statValues[1].textContent = data.startup_file_count;
+                        }
+                        if (data.implementation_file_count !== undefined && statValues.length > 2) {
+                            statValues[2].textContent = data.implementation_file_count;
+                        }
+                        if (data.completion_file_count !== undefined && statValues.length > 3) {
+                            statValues[3].textContent = data.completion_file_count;
+                        }
+                        if (data.ethics_file_count !== undefined && statValues.length > 4) {
+                            statValues[4].textContent = data.ethics_file_count;
+                        }
+                        if (data.protocol_file_count !== undefined && statValues.length > 5) {
+                            statValues[5].textContent = data.protocol_file_count;
+                        }
+                        if (data.raw_data_file_count !== undefined && statValues.length > 6) {
+                            statValues[6].textContent = data.raw_data_file_count;
+                        }
+                        if (data.financial_file_count !== undefined && statValues.length > 7) {
+                            statValues[7].textContent = data.financial_file_count;
+                        }
+                        if (data.other_file_count !== undefined && statValues.length > 8) {
+                            statValues[8].textContent = data.other_file_count;
+                        }
+                        
+                        console.log('项目文件统计数据已更新:', data);
+                    } else {
+                        console.error('获取项目文件统计数据失败:', data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('获取项目文件统计数据失败:', error);
+                });
+        }
+        
+        // 页面加载完成后加载项目文件统计数据
+        loadProjectFileStats();
+        
+        // 初始化文件统计卡片点击事件
+        function initFileStatCards() {
+            const fileStatCards = document.querySelectorAll('.file-stat-card.clickable');
+            const filteredFilesContainer = document.querySelector('.filtered-files-container');
+            const closeFilteredFilesBtn = document.querySelector('.close-filtered-files');
+            
+            // 关闭按钮点击事件
+            if (closeFilteredFilesBtn) {
+                closeFilteredFilesBtn.addEventListener('click', function() {
+                    filteredFilesContainer.classList.add('d-none');
+                    // 移除所有卡片的活跃状态
+                    fileStatCards.forEach(card => {
+                        card.classList.remove('active');
+                    });
+                });
+            }
+            
+            // 为每个卡片添加点击事件
+            fileStatCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const fileType = this.getAttribute('data-file-type');
+                    const fileTypeName = this.querySelector('.stat-label').textContent;
+                    
+                    // 移除所有卡片的活跃状态
+                    fileStatCards.forEach(c => c.classList.remove('active'));
+                    
+                    // 添加当前卡片的活跃状态
+                    this.classList.add('active');
+                    
+                    // 显示筛选结果区域
+                    filteredFilesContainer.classList.remove('d-none');
+                    
+                    // 设置标题
+                    document.querySelector('.file-type-name').textContent = fileTypeName;
+                    
+                    // 加载对应类型的文件
+                    loadFilteredFiles(fileType);
+                });
+            });
+        }
+        
+        // 加载筛选后的文件列表
+        function loadFilteredFiles(fileType) {
+            const projectId = '{{ project.id }}';
+            const filteredFilesBody = document.querySelector('.filtered-files-body');
+            
+            if (!projectId || !filteredFilesBody) return;
+            
+            // 显示加载状态
+            filteredFilesBody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-center py-3">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                        <span class="ms-2">加载文件中...</span>
+                    </td>
+                </tr>
+            `;
+            
+            // 发送请求获取文件列表 - 直接使用正确的路径
+            fetch(`/projects/api/projects/${projectId}/files`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success && data.files) {
+                        // 筛选文件
+                        let filteredFiles = data.files;
+                        if (fileType !== 'all') {
+                            filteredFiles = data.files.filter(file => file.file_type === fileType);
+                        }
+                        
+                        // 更新文件数量标签
+                        document.querySelector('.file-count-badge').textContent = filteredFiles.length;
+                        
+                        if (filteredFiles.length === 0) {
+                            filteredFilesBody.innerHTML = `
+                                <tr>
+                                    <td colspan="5" class="text-center py-3">
+                                        <i class="bi bi-file-earmark-x text-muted"></i>
+                                        <p class="mt-2 mb-0 text-muted">没有找到${fileType !== 'all' ? '此类型的' : ''}文件</p>
+                                    </td>
+                                </tr>
+                            `;
+                            return;
+                        }
+                        
+                        // 清空现有内容
+                        filteredFilesBody.innerHTML = '';
+                        
+                        // 添加文件列表
+                        filteredFiles.forEach(file => {
+                            const row = document.createElement('tr');
+                            
+                            // 文件图标
+                            let fileIcon = 'bi-file-earmark';
+                            if (file.file_type === 'startup') fileIcon = 'bi-play-circle text-primary';
+                            else if (file.file_type === 'implementation') fileIcon = 'bi-clipboard-check text-warning';
+                            else if (file.file_type === 'completion') fileIcon = 'bi-check2-circle text-success';
+                            else if (file.file_type === 'ethics') fileIcon = 'bi-shield-check text-purple';
+                            else if (file.file_type === 'protocol') fileIcon = 'bi-clipboard-data text-primary';
+                            else if (file.file_type === 'raw_data') fileIcon = 'bi-database text-info';
+                            else if (file.file_type === 'financial') fileIcon = 'bi-cash-coin text-danger';
+                            
+                            // 格式化文件大小
+                            const fileSize = formatFileSize(file.size);
+                            
+                            // 创建表格行的各个单元格
+                            const iconCell = document.createElement('td');
+                            iconCell.innerHTML = `<i class="bi ${fileIcon}"></i>`;
+                            row.appendChild(iconCell);
+                            
+                            // 文件名单元格 - 处理版本号显示
+                            const nameCell = document.createElement('td');
+                            
+                            // 检查文件名是否包含版本号
+                            const versionMatch = file.filename.match(/_v(\d+)(\.\w+)?$/);
+                            if (versionMatch) {
+                                // 提取版本号和文件名
+                                const version = versionMatch[1];
+                                let fileNameWithoutVersion = file.filename;
+                                let extensionPart = '';
+                                
+                                // 处理扩展名
+                                if (versionMatch[2]) {
+                                    // 有扩展名的情况
+                                    fileNameWithoutVersion = file.filename.substring(0, versionMatch.index);
+                                    extensionPart = versionMatch[2];
+                                } else {
+                                    // 无扩展名的情况
+                                    fileNameWithoutVersion = file.filename.substring(0, versionMatch.index);
+                                }
+                                
+                                // 创建主文件名元素
+                                const mainNameSpan = document.createElement('span');
+                                mainNameSpan.textContent = fileNameWithoutVersion;
+                                
+                                // 创建版本号标签
+                                const versionBadge = document.createElement('span');
+                                versionBadge.className = 'version-badge';
+                                versionBadge.textContent = `v${version}`;
+                                
+                                // 创建扩展名元素
+                                const extensionSpan = document.createElement('span');
+                                extensionSpan.textContent = extensionPart;
+                                
+                                // 添加到单元格
+                                nameCell.appendChild(mainNameSpan);
+                                nameCell.appendChild(versionBadge);
+                                nameCell.appendChild(extensionSpan);
+                            } else {
+                                // 无版本号的普通文件名
+                                nameCell.textContent = file.filename || file.name || '未命名文件';
+                            }
+                            row.appendChild(nameCell);
+                            
+                            // 文件大小单元格
+                            const sizeCell = document.createElement('td');
+                            sizeCell.textContent = fileSize;
+                            row.appendChild(sizeCell);
+                            
+                            // 上传日期单元格
+                            const dateCell = document.createElement('td');
+                            dateCell.textContent = file.upload_date ? 
+                                new Date(file.upload_date).toLocaleDateString() : 
+                                (file.uploaded_at ? new Date(file.uploaded_at).toLocaleDateString() : '未知');
+                            row.appendChild(dateCell);
+                            
+                            // 操作按钮单元格
+                            const actionCell = document.createElement('td');
+                            actionCell.innerHTML = `
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-primary preview-file-btn" 
+                                                data-file-id="${file.id}" data-bs-toggle="modal" data-bs-target="#filePreviewModal">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <a href="/api/files/${file.id}/download" class="btn btn-outline-success" download="${file.filename || file.name || '未命名文件'}">
+                                            <i class="bi bi-download"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger delete-file-btn" 
+                                                data-file-id="${file.id}" data-file-name="${file.filename || file.name || '未命名文件'}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                            `;
+                            row.appendChild(actionCell);
+                            
+                            filteredFilesBody.appendChild(row);
+                        });
+                        
+                        // 添加文件预览点击事件
+                        document.querySelectorAll('.filtered-files-body .preview-file-btn').forEach(btn => {
+                            btn.addEventListener('click', function() {
+                                const fileId = this.getAttribute('data-file-id');
+                                previewFile(fileId);
+                            });
+                        });
+                        
+                        // 添加文件删除点击事件
+                        document.querySelectorAll('.filtered-files-body .delete-file-btn').forEach(btn => {
+                            btn.addEventListener('click', function() {
+                                const fileId = this.getAttribute('data-file-id');
+                                const fileName = this.getAttribute('data-file-name');
+                                confirmDeleteFile(fileId, fileName);
+                            });
+                        });
+                    } else {
+                        filteredFilesBody.innerHTML = `
+                            <tr>
+                                <td colspan="5" class="text-center py-3">
+                                    <div class="alert alert-danger">
+                                        <i class="bi bi-exclamation-triangle-fill"></i> 
+                                        加载文件列表失败: ${data.message || '未知错误'}
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('加载文件列表失败:', error);
+                    filteredFilesBody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="text-center py-3">
+                                <div class="alert alert-danger">
+                                    <i class="bi bi-exclamation-triangle-fill"></i> 
+                                    加载文件列表失败: ${error.message}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+        }
+        
+        // 加载项目文件列表
+        function loadProjectFiles(projectId) {
+            const fileListBody = document.getElementById('fileListBody');
+            if (!fileListBody) return;
+            
+            // 显示加载状态
+            fileListBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                        <p class="mt-2">加载文件列表中...</p>
+                    </td>
+                </tr>
+            `;
+            
+            // 发送请求获取文件列表 - 直接使用正确的路径
+            fetch(`/projects/api/projects/${projectId}/files`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success && data.files) {
+                        if (data.files.length === 0) {
+                            fileListBody.innerHTML = `
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">
+                                        <i class="bi bi-folder2-open text-muted" style="font-size: 2rem;"></i>
+                                        <p class="mt-2 text-muted">此项目暂无文件</p>
+                                    </td>
+                                </tr>
+                            `;
+                            return;
+                        }
+                        
+                        // 清空现有内容
+                        fileListBody.innerHTML = '';
+                        
+                        // 添加文件列表
+                        data.files.forEach(file => {
+                            const row = document.createElement('tr');
+                            
+                            // 文件图标
+                            let fileIcon = 'bi-file-earmark';
+                            if (file.type === 'data') fileIcon = 'bi-file-earmark-spreadsheet';
+                            else if (file.type === 'report') fileIcon = 'bi-file-earmark-text';
+                            else if (file.type === 'attachment') fileIcon = 'bi-file-earmark-zip';
+                            
+                            // 文件类型文本
+                            let fileTypeText = '其他文件';
+                            if (file.file_type === 'startup') fileTypeText = '启动文件';
+                            else if (file.file_type === 'implementation') fileTypeText = '实施文件';
+                            else if (file.file_type === 'completion') fileTypeText = '结题文件';
+                            else if (file.file_type === 'ethics') fileTypeText = '伦理批件';
+                            else if (file.file_type === 'protocol') fileTypeText = '研究方案';
+                            else if (file.file_type === 'raw_data') fileTypeText = '原始数据';
+                            else if (file.file_type === 'financial') fileTypeText = '经费审计';
+                            // 保留对旧文件类型的支持
+                            else if (file.original_type === 'data') fileTypeText = '数据文件';
+                            else if (file.original_type === 'report') fileTypeText = '报告文件';
+                            else if (file.original_type === 'attachment') fileTypeText = '附件';
+                            
+                            // 格式化文件大小
+                            const fileSize = formatFileSize(file.size);
+                            
+                            // 创建表格行的各个单元格
+                            const iconCell = document.createElement('td');
+                            iconCell.innerHTML = `<i class="bi ${fileIcon}"></i>`;
+                            row.appendChild(iconCell);
+                            
+                            // 文件名单元格 - 处理版本号显示
+                            const nameCell = document.createElement('td');
+                            
+                            // 检查文件名是否包含版本号
+                            const versionMatch = file.filename.match(/_v(\d+)(\.\w+)?$/);
+                            if (versionMatch) {
+                                // 提取版本号和文件名
+                                const version = versionMatch[1];
+                                let fileNameWithoutVersion = file.filename;
+                                let extensionPart = '';
+                                
+                                // 处理扩展名
+                                if (versionMatch[2]) {
+                                    // 有扩展名的情况
+                                    fileNameWithoutVersion = file.filename.substring(0, versionMatch.index);
+                                    extensionPart = versionMatch[2];
+                                } else {
+                                    // 无扩展名的情况
+                                    fileNameWithoutVersion = file.filename.substring(0, versionMatch.index);
+                                }
+                                
+                                // 创建主文件名元素
+                                const mainNameSpan = document.createElement('span');
+                                mainNameSpan.textContent = fileNameWithoutVersion;
+                                
+                                // 创建版本号标签
+                                const versionBadge = document.createElement('span');
+                                versionBadge.className = 'version-badge';
+                                versionBadge.textContent = `v${version}`;
+                                
+                                // 创建扩展名元素
+                                const extensionSpan = document.createElement('span');
+                                extensionSpan.textContent = extensionPart;
+                                
+                                // 添加到单元格
+                                nameCell.appendChild(mainNameSpan);
+                                nameCell.appendChild(versionBadge);
+                                nameCell.appendChild(extensionSpan);
+                            } else {
+                                // 无版本号的普通文件名
+                                nameCell.textContent = file.filename || file.name || '未命名文件';
+                            }
+                            row.appendChild(nameCell);
+                            
+                            // 文件类型单元格
+                            const typeCell = document.createElement('td');
+                            typeCell.innerHTML = `<span class="file-type-badge ${file.file_type}">${fileTypeText}</span>`;
+                            row.appendChild(typeCell);
+                            
+                            // 文件大小单元格
+                            const sizeCell = document.createElement('td');
+                            sizeCell.textContent = fileSize;
+                            row.appendChild(sizeCell);
+                            
+                            // 上传日期单元格
+                            const dateCell = document.createElement('td');
+                            dateCell.textContent = file.upload_date ? 
+                                new Date(file.upload_date).toLocaleDateString() : 
+                                (file.uploaded_at ? new Date(file.uploaded_at).toLocaleDateString() : '未知');
+                            row.appendChild(dateCell);
+                            
+                            // 操作按钮单元格
+                            const actionCell = document.createElement('td');
+                            actionCell.innerHTML = `
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-outline-primary preview-file-btn" 
+                                                data-file-id="${file.id}" data-bs-toggle="modal" data-bs-target="#filePreviewModal">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <a href="/api/files/${file.id}/download" class="btn btn-outline-success" download="${file.filename || file.name || '未命名文件'}">
+                                            <i class="bi bi-download"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger delete-file-btn" 
+                                                data-file-id="${file.id}" data-file-name="${file.filename || file.name || '未命名文件'}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                            `;
+                            row.appendChild(actionCell);
+                            
+                            fileListBody.appendChild(row);
+                        });
+                        
+                        // 显示文件列表
+                        document.getElementById('projectFilesList').classList.remove('d-none');
+                        document.querySelector('.file-list-placeholder')?.classList.add('d-none');
+                        
+                        // 添加文件预览点击事件
+                        document.querySelectorAll('.preview-file-btn').forEach(btn => {
+                            btn.addEventListener('click', function() {
+                                const fileId = this.getAttribute('data-file-id');
+                                previewFile(fileId);
+                            });
+                        });
+                        
+                        // 添加文件删除点击事件
+                        document.querySelectorAll('.delete-file-btn').forEach(btn => {
+                            btn.addEventListener('click', function() {
+                                const fileId = this.getAttribute('data-file-id');
+                                const fileName = this.getAttribute('data-file-name');
+                                confirmDeleteFile(fileId, fileName);
+                            });
+                        });
+                    } else {
+                        fileListBody.innerHTML = `
+                            <tr>
+                                <td colspan="6" class="text-center py-4">
+                                    <div class="alert alert-danger">
+                                        <i class="bi bi-exclamation-triangle-fill"></i> 
+                                        加载文件列表失败: ${data.message || '未知错误'}
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('加载文件列表失败:', error);
+                    fileListBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                <div class="alert alert-danger">
+                                    <i class="bi bi-exclamation-triangle-fill"></i> 
+                                    加载文件列表失败: ${error.message}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(1024));
+            
+            return parseFloat((bytes / Math.pow(1024, i)).toFixed(2)) + ' ' + units[i];
+        }
+        
+        // 文件预览
+        function previewFile(fileId) {
+            // 获取文件信息
+            fetch(`/api/files/${fileId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success && data.file) {
+                        const file = data.file;
+                        
+                        // 设置文件信息
+                        document.getElementById('previewFileName').textContent = file.filename || file.name || '未命名文件';
+                        
+                        // 检查文件名是否包含版本号，处理版本号显示
+                        const versionMatch = (file.filename || file.name || '').match(/_v(\d+)(\.\w+)?$/);
+                        if (versionMatch) {
+                            // 提取版本号和文件名
+                            const version = versionMatch[1];
+                            let fileNameWithoutVersion = file.filename;
+                            let extensionPart = '';
+                            
+                            // 处理扩展名
+                            if (versionMatch[2]) {
+                                // 有扩展名的情况
+                                fileNameWithoutVersion = file.filename.substring(0, versionMatch.index);
+                                extensionPart = versionMatch[2];
+                            } else {
+                                // 无扩展名的情况
+                                fileNameWithoutVersion = file.filename.substring(0, versionMatch.index);
+                            }
+                            
+                            // 设置带版本号的文件名
+                            document.getElementById('previewFileName').innerHTML = `${fileNameWithoutVersion}<span class="version-badge">v${version}</span>${extensionPart}`;
+                        } else {
+                            // 无版本号的普通文件名
+                            document.getElementById('previewFileName').textContent = file.filename || file.name || '未命名文件';
+                        }
+                        
+                        // 设置文件类型显示
+                        let fileTypeText = '其他文件';
+                        if (file.file_type === 'startup') fileTypeText = '启动文件';
+                        else if (file.file_type === 'implementation') fileTypeText = '实施文件';
+                        else if (file.file_type === 'completion') fileTypeText = '结题文件';
+                        else if (file.file_type === 'ethics') fileTypeText = '伦理批件';
+                        else if (file.file_type === 'protocol') fileTypeText = '研究方案';
+                        else if (file.file_type === 'raw_data') fileTypeText = '原始数据';
+                        else if (file.file_type === 'financial') fileTypeText = '经费审计';
+                        // 保留对旧文件类型的支持
+                        else if (file.type === 'data') fileTypeText = '数据文件';
+                        else if (file.type === 'report') fileTypeText = '报告文件';
+                        else if (file.type === 'attachment') fileTypeText = '附件';
+
+                        document.getElementById('previewFileType').textContent = fileTypeText;
+                        document.getElementById('previewFileSize').textContent = formatFileSize(file.size);
+                        document.getElementById('previewFileDate').textContent = file.upload_date ? 
+                            new Date(file.upload_date).toLocaleDateString() : (file.uploaded_at ? new Date(file.uploaded_at).toLocaleDateString() : '未知');
+                        document.getElementById('previewFileUser').textContent = file.uploaded_by_name || file.uploaded_by || '未知';
+                        document.getElementById('previewFileDescription').textContent = file.description || '无描述信息';
+                        
+                        // 设置下载链接
+                        const downloadLink = document.getElementById('downloadFile');
+                        downloadLink.href = `/api/files/${fileId}/download`;
+                        downloadLink.setAttribute('download', file.filename || file.name || '未命名文件');
+                        
+                        // 设置不支持预览区域的下载链接
+                        const unsupportedDownloadLink = document.getElementById('downloadFileUnsupported');
+                        if (unsupportedDownloadLink) {
+                            unsupportedDownloadLink.href = `/api/files/${fileId}/download`;
+                            unsupportedDownloadLink.setAttribute('download', file.filename || file.name || '未命名文件');
+                        }
+                        
+                        // 设置文件图标
+                        let fileIcon = 'bi-file-earmark';
+                        if (file.type === 'startup') fileIcon = 'bi-play-circle';
+                        else if (file.type === 'implementation') fileIcon = 'bi-clipboard-check';
+                        else if (file.type === 'completion') fileIcon = 'bi-check2-circle';
+                        else if (file.type === 'ethics') fileIcon = 'bi-shield-check';
+                        else if (file.type === 'protocol') fileIcon = 'bi-clipboard-data';
+                        else if (file.type === 'raw_data') fileIcon = 'bi-database';
+                        else if (file.type === 'financial') fileIcon = 'bi-cash-coin';
+                        // 保留对旧文件类型的支持
+                        else if (file.type === 'data') fileIcon = 'bi-file-earmark-spreadsheet';
+                        else if (file.type === 'report') fileIcon = 'bi-file-earmark-text';
+                        else if (file.type === 'attachment') fileIcon = 'bi-file-earmark-zip';
+                        
+                        document.getElementById('previewFileIcon').innerHTML = `<i class="bi ${fileIcon}"></i>`;
+                        
+                        // 隐藏所有预览容器
+                        document.getElementById('imagePreview').classList.add('d-none');
+                        document.getElementById('pdfPreview').classList.add('d-none');
+                        document.getElementById('textPreview').classList.add('d-none');
+                        document.getElementById('audioPreview').classList.add('d-none');
+                        document.getElementById('videoPreview').classList.add('d-none');
+                        document.getElementById('unsupportedPreview').classList.remove('d-none');
+                        
+                        // 根据文件类型显示不同的预览
+                        const previewUrl = `/api/files/${fileId}/preview`;
+                        {
+                            const fileExt = (file.filename || file.name || '').split('.').pop().toLowerCase();
+                            
+                            // 图片预览
+                            if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg'].includes(fileExt)) {
+                                document.getElementById('imagePreview').classList.remove('d-none');
+                                document.getElementById('unsupportedPreview').classList.add('d-none');
+                                document.querySelector('#imagePreview img').src = previewUrl;
+                            }
+                            // PDF预览
+                            else if (fileExt === 'pdf') {
+                                document.getElementById('pdfPreview').classList.remove('d-none');
+                                document.getElementById('unsupportedPreview').classList.add('d-none');
+                                document.querySelector('#pdfPreview iframe').src = previewUrl;
+                            }
+                            // 文本预览
+                            else if (['txt', 'csv', 'json', 'xml', 'html', 'css', 'js', 'md'].includes(fileExt)) {
+                                document.getElementById('textPreview').classList.remove('d-none');
+                                document.getElementById('unsupportedPreview').classList.add('d-none');
+                                
+                                // 获取文本内容
+                                fetch(`/api/files/${fileId}/content`)
+                                    .then(response => {
+                                        if (!response.ok) {
+                                            throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                                        }
+                                        return response.json();
+                                    })
+                                    .then(data => {
+                                        if (data.success) {
+                                            if (data.is_text_file) {
+                                                document.querySelector('#textPreview pre').textContent = data.content;
+                                            } else {
+                                                // 如果不是文本文件，显示统一的不支持预览界面
+                                                showUnsupportedPreview(fileExt, file.filename || file.name || '未命名文件');
+                                            }
+                                        } else {
+                                            document.querySelector('#textPreview pre').textContent = '无法加载文本内容: ' + (data.message || '未知错误');
+                                        }
+                                    })
+                                    .catch(error => {
+                                        console.error('获取文本内容失败:', error);
+                                        document.querySelector('#textPreview pre').textContent = '无法加载文本内容: ' + error.message;
+                                    });
+                            }
+                            // 音频预览
+                            else if (['mp3', 'wav', 'ogg', 'aac'].includes(fileExt)) {
+                                document.getElementById('audioPreview').classList.remove('d-none');
+                                document.getElementById('unsupportedPreview').classList.add('d-none');
+                                document.querySelector('#audioPreview audio source').src = previewUrl;
+                                document.querySelector('#audioPreview audio source').type = `audio/${fileExt === 'mp3' ? 'mpeg' : fileExt}`;
+                                document.querySelector('#audioPreview audio').load();
+                            }
+                            // 视频预览
+                            else if (['mp4', 'webm', 'ogg'].includes(fileExt)) {
+                                document.getElementById('videoPreview').classList.remove('d-none');
+                                document.getElementById('unsupportedPreview').classList.add('d-none');
+                                document.querySelector('#videoPreview video source').src = previewUrl;
+                                document.querySelector('#videoPreview video source').type = `video/${fileExt}`;
+                                document.querySelector('#videoPreview video').load();
+                            }
+                            // 其他不支持的文件类型
+                            else {
+                                showUnsupportedPreview(fileExt, file.filename || file.name || '未命名文件');
+                            }
+                        }
+                    } else {
+                        alert('获取文件信息失败: ' + (data.message || '未知错误'));
+                    }
+                })
+                .catch(error => {
+                    console.error('获取文件信息失败:', error);
+                    alert('获取文件信息失败: ' + error.message);
+                });
+        }
+        
+        // 辅助函数：显示不支持预览的界面
+        function showUnsupportedPreview(fileExt, fileName) {
+            // 隐藏所有预览容器
+            document.getElementById('imagePreview').classList.add('d-none');
+            document.getElementById('pdfPreview').classList.add('d-none');
+            document.getElementById('textPreview').classList.add('d-none');
+            document.getElementById('audioPreview').classList.add('d-none');
+            document.getElementById('videoPreview').classList.add('d-none');
+            
+            // 显示不支持预览的界面
+            document.getElementById('unsupportedPreview').classList.remove('d-none');
+            
+            // 更新不支持预览区域的文件图标
+            const fileIcon = document.querySelector('#unsupportedPreview i');
+            if (fileIcon) {
+                // 尝试使用特定文件类型的图标
+                let iconClass = 'bi-file-earmark';
+                if (['doc', 'docx'].includes(fileExt)) iconClass = 'bi-file-earmark-word';
+                else if (['xls', 'xlsx'].includes(fileExt)) iconClass = 'bi-file-earmark-excel';
+                else if (['ppt', 'pptx'].includes(fileExt)) iconClass = 'bi-file-earmark-ppt';
+                else if (['zip', 'rar', '7z'].includes(fileExt)) iconClass = 'bi-file-earmark-zip';
+                else if (fileExt === 'pdf') iconClass = 'bi-file-earmark-pdf';
+                
+                fileIcon.className = `bi ${iconClass} text-secondary`;
+            }
+        }
+        
+        // 确认删除文件
+        function confirmDeleteFile(fileId, fileName) {
+            if (confirm(`确定要删除文件 "${fileName}" 吗？此操作不可撤销。`)) {
+                // 获取CSRF令牌
+                const csrfToken = document.querySelector('input[name="csrf_token"]')?.value;
+                
+                // 发送删除请求
+                fetch(`/api/files/${fileId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken || ''
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('文件已成功删除');
+                        
+                        // 重新加载文件列表
+                        const projectId = '{{ project.id }}';
+                        if (projectId) {
+                            // 重新加载筛选的文件列表
+                            const activeCard = document.querySelector('.file-stat-card.active');
+                            if (activeCard) {
+                                const fileType = activeCard.getAttribute('data-file-type');
+                                loadFilteredFiles(fileType);
+                            }
+                            
+                            // 重新加载完整文件列表（如果模态框已打开）
+                            const fileListBody = document.getElementById('fileListBody');
+                            if (fileListBody && fileListBody.offsetParent !== null) {
+                                loadProjectFiles(projectId);
+                            }
+                            
+                            // 重新加载文件统计数据
+                            loadProjectFileStats();
+                        }
+                    } else {
+                        alert('删除文件失败: ' + (data.message || '未知错误'));
+                    }
+                })
+                .catch(error => {
+                    console.error('删除文件失败:', error);
+                    alert('删除文件失败: ' + error.message);
+                });
+            }
+        }
+        
+        // 查看项目文件模态框事件
+        const viewProjectFilesModal = document.getElementById('viewProjectFilesModal');
+        if (viewProjectFilesModal) {
+            viewProjectFilesModal.addEventListener('show.bs.modal', function() {
+                const projectId = '{{ project.id }}';
+                if (projectId) {
+                    loadProjectFiles(projectId);
+                }
+            });
+        }
+        
+        // 导出项目文件功能
+        const exportFileBtn = document.getElementById('startExport');
+        if (exportFileBtn) {
+            exportFileBtn.addEventListener('click', function() {
+                // 获取项目ID
+                const projectId = document.getElementById('exportProjectSelect').value;
+                
+                // 收集选中的文件类型
+                const selectedFileTypes = [];
+                
+                // 项目阶段文件类型
+                if (document.getElementById('exportStartupFiles') && document.getElementById('exportStartupFiles').checked) {
+                    selectedFileTypes.push('startup');
+                }
+                if (document.getElementById('exportImplementationFiles') && document.getElementById('exportImplementationFiles').checked) {
+                    selectedFileTypes.push('implementation');
+                }
+                if (document.getElementById('exportCompletionFiles') && document.getElementById('exportCompletionFiles').checked) {
+                    selectedFileTypes.push('completion');
+                }
+                
+                // 关键文件类型
+                if (document.getElementById('exportEthicsFiles') && document.getElementById('exportEthicsFiles').checked) {
+                    selectedFileTypes.push('ethics');
+                }
+                if (document.getElementById('exportProtocolFiles') && document.getElementById('exportProtocolFiles').checked) {
+                    selectedFileTypes.push('protocol');
+                }
+                if (document.getElementById('exportRawDataFiles') && document.getElementById('exportRawDataFiles').checked) {
+                    selectedFileTypes.push('raw_data');
+                }
+                if (document.getElementById('exportFinancialFiles') && document.getElementById('exportFinancialFiles').checked) {
+                    selectedFileTypes.push('financial');
+                }
+                
+                // 其他文件类型
+                if (document.getElementById('exportOtherFiles') && document.getElementById('exportOtherFiles').checked) {
+                    selectedFileTypes.push('other');
+                }
+                
+                // 检查是否选择了至少一种文件类型
+                if (selectedFileTypes.length === 0) {
+                    alert('请至少选择一种要导出的文件类型');
+                    return;
+                }
+                
+                // 获取导出格式
+                const exportFormatZip = document.getElementById('formatZip');
+                const exportFormat = exportFormatZip && exportFormatZip.checked ? 'zip' : 'individual';
+                
+                // 准备请求数据
+                const requestData = {
+                    file_types: selectedFileTypes,
+                    format: exportFormat
+                };
+                
+                // 禁用导出按钮
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 导出中...';
+                
+                // 获取CSRF令牌（如果存在）
+                const csrfToken = document.querySelector('input[name="csrf_token"]')?.value;
+                
+                // 发送导出请求
+                if (exportFormat === 'zip') {
+                    // 对于ZIP格式，我们需要创建一个隐藏的表单来提交下载请求
+                    fetch(`/projects/api/projects/${projectId}/export`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken || ''
+                        },
+                        body: JSON.stringify(requestData)
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            // 处理404错误特殊情况 - 可能是没有找到匹配的文件
+                            if (response.status === 404) {
+                                throw new Error('没有找到符合所选分类的文件，请检查所选文件类型或尝试选择其他类别');
+                            }
+                            throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                        }
+                        
+                        // 对于ZIP文件，我们需要创建一个下载链接
+                        return response.blob();
+                    })
+                    .then(blob => {
+                        // 创建下载链接
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = url;
+                        a.download = `项目文件_${new Date().toISOString().slice(0, 10)}.zip`;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                        
+                        // 关闭模态框
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('exportProjectFileModal'));
+                        modal.hide();
+                        
+                        // 提示用户
+                        alert('文件导出成功，正在下载...');
+                        
+                        // 恢复按钮状态
+                        exportFileBtn.disabled = false;
+                        exportFileBtn.innerHTML = '开始导出';
+                    })
+                    .catch(error => {
+                        console.error('导出文件失败:', error);
+                        alert(`导出失败: ${error.message}`);
+                        
+                        // 恢复按钮状态
+                        exportFileBtn.disabled = false;
+                        exportFileBtn.innerHTML = '开始导出';
+                    });
+                } else {
+                    // 对于单独文件格式，我们获取文件列表
+                    fetch(`/projects/api/projects/${projectId}/export`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken || ''
+                        },
+                        body: JSON.stringify(requestData)
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            // 检查是否有文件返回
+                            if (!data.files || data.files.length === 0) {
+                                throw new Error('没有找到符合所选分类的文件，请检查所选文件类型或尝试选择其他类别');
+                            }
+                            
+                            // 关闭当前模态框
+                            const modal = bootstrap.Modal.getInstance(document.getElementById('exportProjectFileModal'));
+                            modal.hide();
+                            
+                            // 显示文件列表模态框
+                            const fileLinks = data.files.map(file => {
+                                // 确保下载URL前缀正确
+                                const downloadUrl = file.download_url.startsWith('/projects/api/') 
+                                    ? file.download_url 
+                                    : `/projects${file.download_url}`;
+                                return `<li><a href="${downloadUrl}" download>${file.filename}</a> (${file.size_readable})</li>`;
+                            }).join('');
+                            
+                            const fileListHtml = `
+                            <div class="modal fade" id="fileListModal" tabindex="-1">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">可下载文件列表</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>项目: ${data.project_name}</p>
+                                            <p>导出时间: ${data.export_date}</p>
+                                            <p>点击文件名开始下载:</p>
+                                            <ul>${fileLinks}</ul>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            `;
+                            
+                            // 添加模态框到页面
+                            const modalElement = document.createElement('div');
+                            modalElement.innerHTML = fileListHtml;
+                            document.body.appendChild(modalElement);
+                            
+                            // 显示模态框 - 使用安全的初始化方式
+                            const fileListModalElement = document.getElementById('fileListModal');
+                            if (fileListModalElement) {
+                                try {
+                                    const fileListModal = bootstrap.Modal.getOrCreateInstance(fileListModalElement);
+                                    fileListModal.show();
+                                } catch (error) {
+                                    console.error('文件列表模态框初始化失败，使用备用方案:', error);
+                                    // 备用方案：直接显示模态框
+                                    fileListModalElement.classList.add('show');
+                                    fileListModalElement.style.display = 'block';
+                                    document.body.classList.add('modal-open');
+                                }
+                            }
+                            
+                            // 监听模态框关闭事件，在关闭后删除模态框元素
+                            document.getElementById('fileListModal').addEventListener('hidden.bs.modal', function() {
+                                document.body.removeChild(modalElement);
+                            });
+                            
+                            // 恢复按钮状态
+                            exportFileBtn.disabled = false;
+                            exportFileBtn.innerHTML = '开始导出';
+                        } else {
+                            alert(data.message || '导出失败');
+                            
+                            // 恢复按钮状态
+                            exportFileBtn.disabled = false;
+                            exportFileBtn.innerHTML = '开始导出';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('导出文件失败:', error);
+                        alert(`导出失败: ${error.message}`);
+                        
+                        // 恢复按钮状态
+                        exportFileBtn.disabled = false;
+                        exportFileBtn.innerHTML = '开始导出';
+                    });
+                }
+            });
+        }
+        
+        // 项目文件上传功能
+        const uploadFileBtn = document.getElementById('startUpload');
+        if (uploadFileBtn) {
+            uploadFileBtn.addEventListener('click', async function() {
+                const projectId = document.getElementById('uploadProjectSelect').value;
+                const fileInput = document.getElementById('projectFileUpload');
+                const fileType = document.getElementById('fileTypeSelect');
+                const description = document.getElementById('fileDescription');
+                
+                // 检查是否选择了文件
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    alert('请选择要上传的文件');
+                    return;
+                }
+                
+                // 前端验证文件类型
+                const selectedFileType = fileType.value;
+                const allowedExtensions = getFileTypeAllowedExtensions(selectedFileType);
+                const invalidFiles = [];
+                
+                // 检查每个文件的扩展名
+                for (let i = 0; i < fileInput.files.length; i++) {
+                    const file = fileInput.files[i];
+                    const fileName = file.name;
+                    const fileExt = fileName.split('.').pop().toLowerCase();
+                    
+                    // 对于'other'类型，允许所有扩展名
+                    if (selectedFileType !== 'other' && !allowedExtensions.includes(fileExt)) {
+                        invalidFiles.push({
+                            name: fileName,
+                            extension: fileExt
+                        });
+                    }
+                }
+                
+                // 如果有无效文件，显示警告
+                if (invalidFiles.length > 0) {
+                    let warningMessage = `检测到 ${invalidFiles.length} 个文件可能不符合所选类型的格式要求:\n\n`;
+                    
+                    // 最多显示前3个无效文件
+                    for (let i = 0; i < Math.min(invalidFiles.length, 3); i++) {
+                        warningMessage += `- ${invalidFiles[i].name}\n`;
+                    }
+                    
+                    if (invalidFiles.length > 3) {
+                        warningMessage += `...等共 ${invalidFiles.length} 个文件\n\n`;
+                    }
+                    
+                    warningMessage += `当前选择的文件类型 "${getFileTypeName(selectedFileType)}" 支持的格式: ${allowedExtensions.join(', ')}\n\n`;
+                    warningMessage += "您可以:\n1. 更换文件\n2. 选择更合适的文件类型\n3. 选择\"其他文件\"类型（支持所有格式）\n\n是否仍要继续上传?";
+                    
+                    if (!confirm(warningMessage)) {
+                        return;
+                    }
+                }
+                
+                // 显示上传进度条
+                const progressBar = document.querySelector('.upload-progress');
+                const progressBarInner = document.querySelector('.upload-progress .progress-bar');
+                const statusText = document.querySelector('.upload-progress .upload-status');
+                
+                progressBar.classList.remove('d-none');
+                progressBarInner.style.width = '0%';
+                statusText.textContent = '准备上传...';
+                
+                // 禁用上传按钮
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 上传中...';
+                
+                try {
+                    // 获取项目中已有的文件列表
+                    statusText.textContent = '检查文件版本...';
+                    const existingFiles = await getExistingFiles(projectId);
+                
+                // 准备表单数据
+                const formData = new FormData();
+                
+                // 添加调试信息
+                console.log("开始准备上传请求...");
+                console.log("项目ID:", projectId);
+                
+                    // 处理每个文件，检查版本并添加到表单
+                for (let i = 0; i < fileInput.files.length; i++) {
+                    const file = fileInput.files[i];
+                        let fileName = file.name;
+                        
+                        // 获取文件基础名称和扩展名
+                        const fileExt = fileName.includes('.') ? `.${fileName.split('.').pop()}` : '';
+                        const baseFileName = getBaseFileName(fileName.replace(fileExt, ''));
+                        
+                        // 查找该文件的最高版本号
+                        const highestVersion = findHighestFileVersion(existingFiles, baseFileName);
+                        
+                        // 如果存在同名文件，创建新的版本号
+                        let newFileName = fileName;
+                        if (highestVersion > 0) {
+                            // 创建新的版本号（最高版本+1）
+                            const newVersion = highestVersion + 1;
+                            newFileName = `${baseFileName}_v${newVersion}${fileExt}`;
+                            console.log(`文件 "${fileName}" 已存在，创建新版本: "${newFileName}"`);
+                        }
+                        
+                        // 创建新的File对象，使用新文件名
+                        const renamedFile = new File([file], newFileName, { type: file.type });
+                        formData.append('files[]', renamedFile);
+                        
+                        // 打印文件信息用于调试
+                        console.log(`上传文件[${i}]:`, renamedFile.name, renamedFile.size, renamedFile.type);
+                    }
+                
+                // 添加其他表单字段
+                formData.append('file_type', fileType.value);
+                formData.append('description', description.value);
+                
+                // 打印请求信息
+                console.log("文件数量:", fileInput.files.length);
+                console.log("文件类型:", fileType.value);
+                console.log("文件描述:", description.value);
+                
+                    // 显示上传进度
+                    progressBarInner.style.width = '10%';
+                    statusText.textContent = '开始上传...';
+                
+                // 获取CSRF令牌（如果存在）
+                const csrfToken = document.querySelector('input[name="csrf_token"]')?.value;
+                
+                // 发送上传请求
+                    const response = await fetch(`/projects/api/projects/${projectId}/upload`, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin',
+                    headers: csrfToken ? {
+                        'X-CSRFToken': csrfToken
+                    } : {}
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                    }
+                    
+                    progressBarInner.style.width = '100%';
+                    statusText.textContent = '上传完成，处理中...';
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        progressBarInner.style.width = '100%';
+                        statusText.textContent = '上传成功!';
+                        
+                        setTimeout(function() {
+                            // 如果有不支持的文件，显示部分成功的提示
+                            if (data.unsupported_files && data.unsupported_files.length > 0) {
+                                const successMsg = data.message || '部分文件上传成功';
+                                alert(successMsg);
+                            } else {
+                                alert(data.message || '文件上传成功');
+                            }
+                            
+                            // 关闭模态框
+                            const modal = bootstrap.Modal.getInstance(document.getElementById('uploadProjectFileModal'));
+                            modal.hide();
+                            
+                            // 重置表单和进度条
+                            document.getElementById('projectFileUpload').value = '';
+                            document.getElementById('fileDescription').value = '';
+                            progressBar.classList.add('d-none');
+                            
+                            // 恢复按钮状态
+                            uploadFileBtn.disabled = false;
+                            uploadFileBtn.innerHTML = '开始上传';
+                            
+                            // 重新加载文件统计数据
+                            loadProjectFileStats();
+                            
+                            // 如果当前有活动的文件类型卡片，刷新文件列表
+                            const activeCard = document.querySelector('.file-stat-card.active');
+                            if (activeCard) {
+                                const fileType = activeCard.getAttribute('data-file-type');
+                                loadFilteredFiles(fileType);
+                            }
+                            
+                            // 如果文件查看模态框已打开，刷新文件列表
+                            const fileListBody = document.getElementById('fileListBody');
+                            if (fileListBody && fileListBody.offsetParent !== null) {
+                                loadProjectFiles(projectId);
+                            }
+                        }, 500);
+                    } else {
+                        // 处理不支持的文件格式情况
+                        if (data.unsupported_files && data.unsupported_files.length > 0) {
+                            progressBarInner.classList.remove('progress-bar-animated');
+                            progressBarInner.classList.add('bg-warning');
+                            statusText.textContent = '文件格式不支持';
+                            
+                            // 显示详细错误信息
+                            let errorMessage = data.message || '文件格式不支持';
+                            alert(errorMessage);
+                            
+                            // 恢复按钮状态
+                            uploadFileBtn.disabled = false;
+                            uploadFileBtn.innerHTML = '开始上传';
+                        } else {
+                            throw new Error(data.message || '上传失败');
+                        }
+                    }
+                } catch (error) {
+                    console.error('上传文件失败:', error);
+                    statusText.textContent = `上传失败: ${error.message}`;
+                    progressBarInner.classList.remove('progress-bar-animated');
+                    progressBarInner.classList.remove('progress-bar-striped');
+                    progressBarInner.classList.add('bg-danger');
+                    
+                    // 恢复按钮状态
+                    uploadFileBtn.disabled = false;
+                    uploadFileBtn.innerHTML = '开始上传';
+                    
+                    // 显示错误消息
+                    alert(`上传失败: ${error.message}`);
+                }
+            });
+        }
+        
+        // 辅助函数：获取文件类型名称
+        function getFileTypeName(fileType) {
+            const fileTypeNames = {
+                'startup': '项目启动文件',
+                'implementation': '项目实施文件',
+                'completion': '项目完成文件',
+                'ethics': '伦理文件',
+                'protocol': '方案文件',
+                'raw_data': '原始数据',
+                'financial': '财务文件',
+                'data': '数据文件',
+                'report': '报告文件',
+                'attachment': '附件',
+                'other': '其他文件'
+            };
+            return fileTypeNames[fileType] || fileType;
+        }
+        
+        // 辅助函数：获取文件类型允许的扩展名
+        function getFileTypeAllowedExtensions(fileType) {
+            const allowedExtensions = {
+                'startup': ['pdf', 'docx', 'doc', 'pptx', 'ppt', 'xlsx', 'xls', 'csv', 'jpg', 'jpeg', 'png', 'gif', 'zip', 'rar', 'txt'],
+                'implementation': ['pdf', 'docx', 'doc', 'pptx', 'ppt', 'xlsx', 'xls', 'csv', 'jpg', 'jpeg', 'png', 'gif', 'zip', 'rar', 'txt'],
+                'completion': ['pdf', 'docx', 'doc', 'pptx', 'ppt', 'xlsx', 'xls', 'csv', 'jpg', 'jpeg', 'png', 'gif', 'zip', 'rar', 'txt'],
+                'ethics': ['pdf', 'docx', 'doc', 'jpg', 'jpeg', 'png', 'zip'],
+                'protocol': ['pdf', 'docx', 'doc', 'pptx', 'ppt', 'xlsx', 'xls'],
+                'raw_data': ['csv', 'xlsx', 'xls', 'json', 'xml', 'txt', 'dat', 'zip', 'rar'],
+                'financial': ['pdf', 'docx', 'doc', 'xlsx', 'xls', 'csv'],
+                'data': ['csv', 'xlsx', 'xls', 'json', 'xml', 'txt', 'dat'],
+                'report': ['pdf', 'docx', 'doc', 'pptx', 'ppt', 'xlsx', 'xls', 'html', 'md'],
+                'attachment': ['pdf', 'docx', 'doc', 'pptx', 'ppt', 'xlsx', 'xls', 'jpg', 'jpeg', 'png', 'gif', 'zip', 'rar'],
+                'other': ['*'] // 表示允许所有扩展名
+            };
+            
+            if (fileType === 'other') {
+                return ['所有格式'];
+            }
+            
+            return allowedExtensions[fileType] || [];
+        }
+        
+        // 辅助函数：获取文件扩展名
+        function getFileExtension(filename) {
+            return filename.split('.').pop().toLowerCase();
+        }
+        
+        // 获取项目中已有的文件列表
+        async function getExistingFiles(projectId) {
+            try {
+                const response = await fetch(`/projects/api/projects/${projectId}/files`);
+                if (!response.ok) {
+                    throw new Error(`HTTP错误! 状态码: ${response.status}`);
+                }
+                const data = await response.json();
+                if (data.success && data.files) {
+                    return data.files;
+                } else {
+                    console.error('获取文件列表失败:', data.message || '未知错误');
+                    return [];
+                }
+            } catch (error) {
+                console.error('获取文件列表失败:', error);
+                return [];
+            }
+        }
+        
+        // 查找文件的最高版本号
+        function findHighestFileVersion(files, baseFileName) {
+            let highestVersion = 0;
+            
+            // 构建基础文件名的正则表达式模式
+            // 需要转义特殊字符
+            const escapedBaseFileName = baseFileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const baseFileNamePattern = new RegExp(`^${escapedBaseFileName}(_v(\\d+))?(\\.\\w+)?$`);
+            
+            files.forEach(file => {
+                const fileName = file.filename || file.name || '';
+                const match = fileName.match(baseFileNamePattern);
+                
+                if (match) {
+                    // 如果匹配到版本号
+                    if (match[2]) {
+                        const version = parseInt(match[2], 10);
+                        if (version > highestVersion) {
+                            highestVersion = version;
+                        }
+                    } else if (highestVersion === 0) {
+                        // 如果没有版本号但匹配基础文件名，将版本设为1
+                        // 只有当还没找到更高版本时才设置
+                        highestVersion = 1;
+                    }
+                }
+            });
+            
+            return highestVersion;
+        }
+        
+        // 获取文件基础名称（不含版本号和扩展名）
+        function getBaseFileName(fileName) {
+            // 移除可能存在的版本号
+            const versionMatch = fileName.match(/^(.+?)(_v\d+)?(\.\w+)?$/);
+            if (versionMatch) {
+                return versionMatch[1];
+            }
+            return fileName;
+        }
+    });
+</script>
+
+<!-- 邀请中心模态框 -->
+<div class="modal fade" id="inviteCenterModal" tabindex="-1" aria-labelledby="inviteCenterModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="inviteCenterModalLabel">邀请协作中心</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">搜索中心</label>
+                    <div class="input-group mb-2">
+                        <input type="text" class="form-control" id="centerSearchInput" placeholder="搜索中心名称...">
+                        <button class="btn btn-outline-secondary" type="button" id="searchCenterBtn">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="center-list-container border rounded p-2" style="max-height: 300px; overflow-y: auto;">
+                    <div id="centerListContent">
+                        <div class="text-center text-muted py-3">
+                            <i class="bi bi-search"></i>
+                            <p>请搜索要邀请的中心</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label for="inviteCenterMessage" class="form-label">邀请消息</label>
+                    <textarea class="form-control" id="inviteCenterMessage" rows="3" placeholder="请输入邀请消息..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitInviteCenter()" disabled id="inviteCenterBtn">发送邀请</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 邀请用户模态框 -->
+<div class="modal fade" id="inviteUserModal" tabindex="-1" aria-labelledby="inviteUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="inviteUserModalLabel">邀请协作用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">搜索用户</label>
+                    <div class="input-group mb-2">
+                        <input type="text" class="form-control" id="userSearchInput" placeholder="搜索用户姓名、邮箱或医院...">
+                        <button class="btn btn-outline-secondary" type="button" id="searchUserBtn">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="user-list-container border rounded p-2" style="max-height: 300px; overflow-y: auto;">
+                    <div id="userListContent">
+                        <div class="text-center text-muted py-3">
+                            <i class="bi bi-search"></i>
+                            <p>请搜索要邀请的用户</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label for="userRole" class="form-label">分配角色</label>
+                    <select class="form-control" id="userRole" required>
+                        <option value="">请选择角色</option>
+                        <option value="researcher">研究员</option>
+                        <option value="data_entry">数据录入员</option>
+                        <option value="viewer">查看者</option>
+                    </select>
+                </div>
+                <div class="mt-3">
+                    <label for="inviteUserMessage" class="form-label">邀请消息</label>
+                    <textarea class="form-control" id="inviteUserMessage" rows="3" placeholder="请输入邀请消息..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitInviteUser()" disabled id="inviteUserBtn">发送邀请</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

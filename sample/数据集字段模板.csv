@@ -1,0 +1,10 @@
+字段名,类型,意义,参考范围,自定义编码,规范编码,说明,字段分组,字段序号
+姓名,text,患者姓名,,NAME,MR.NAME,required,基本信息,10
+年龄,number,患者年龄,0-120,AGE,MR.AGE,
+性别,enum,患者性别,男/女,SEX,MR.SEX,required
+采集日期,date,检查日期,,DATE,MR.DATE,
+体温,number,体温,35-42,TEMP,VITAL.TEMP,
+脉搏,number,脉搏,40-200,PULSE,VITAL.PULSE,
+收缩压,number,收缩压,60-260,SBP,VITAL.SBP,
+舒张压,number,舒张压,40-160,DBP,VITAL.DBP,
+诊断结果,text,诊断结果,,DIAG,MR.DIAG,required

@@ -1,0 +1,1022 @@
+<script>
+// 加载脚本的通用函数
+function loadScript(url, callback) {
+    const script = document.createElement('script');
+    script.src = url;
+    script.onload = callback;
+    script.onerror = function() {
+        console.error('加载脚本失败: ' + url);
+        if(callback) callback(new Error('加载脚本失败: ' + url));
+    };
+    document.head.appendChild(script);
+}
+
+// 加载多个脚本的函数
+function loadScripts(urls, finalCallback) {
+    let loaded = 0;
+    const totalScripts = urls.length;
+    
+    function scriptLoaded() {
+        loaded++;
+        if (loaded === totalScripts && finalCallback) {
+            finalCallback();
+        }
+    }
+    
+    urls.forEach(url => {
+        loadScript(url, scriptLoaded);
+    });
+}
+
+// 逻辑核查相关函数
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('=== 逻辑核查JavaScript初始化 ===');
+
+    // 监听模态框显示事件，而不是按钮点击事件
+    const logicCheckModal = document.getElementById('logicCheckModal');
+    if (logicCheckModal) {
+        console.log('找到逻辑核查模态框，绑定事件监听器');
+
+        logicCheckModal.addEventListener('shown.bs.modal', function(event) {
+            console.log('=== 逻辑核查模态框已显示 ===');
+
+            // 获取触发按钮
+            const triggerButton = event.relatedTarget;
+            console.log('触发按钮:', triggerButton);
+
+            if (!triggerButton) {
+                console.error('无法获取触发按钮');
+                return;
+            }
+
+            const datasetId = triggerButton.getAttribute('data-dataset-id');
+            const projectId = triggerButton.getAttribute('data-project-id');
+
+            console.log('从触发按钮获取到的参数:', { datasetId, projectId });
+
+            if (!datasetId || !projectId) {
+                console.error('缺少必要参数:', { datasetId, projectId });
+                const loadingElement = document.querySelector('.logic-check-loading');
+                if (loadingElement) {
+                    loadingElement.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            缺少数据集ID或项目ID参数，无法执行逻辑核查
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            console.log('开始执行逻辑核查流程...');
+
+            // 确保显示加载状态
+            const loadingElement = document.querySelector('.logic-check-loading');
+            const resultsElement = document.querySelector('.logic-check-results');
+            const reportBtn = document.getElementById('generateReportBtn');
+
+            if (loadingElement) {
+                loadingElement.classList.remove('d-none');
+                console.log('显示加载状态');
+            } else {
+                console.error('找不到加载元素');
+            }
+
+            if (resultsElement) {
+                resultsElement.classList.add('d-none');
+                console.log('隐藏结果区域');
+            }
+
+            if (reportBtn) {
+                reportBtn.classList.add('d-none');
+                console.log('隐藏报告按钮');
+            }
+
+            // 获取数据集名称
+            console.log('获取数据集信息...');
+            fetch(`/api/datasets/${datasetId}/info`)
+                .then(response => {
+                    console.log('数据集信息API响应状态:', response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('数据集信息API响应:', data);
+                    if (data.success) {
+                        const nameElement = document.getElementById('logicCheckDatasetName');
+                        if (nameElement) {
+                            nameElement.textContent = data.name;
+                            console.log('设置数据集名称:', data.name);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('获取数据集信息失败:', error);
+                });
+
+            // 执行逻辑核查
+            console.log('调用performLogicCheck函数...');
+            performLogicCheck(datasetId, projectId);
+        });
+    } else {
+        console.error('找不到逻辑核查模态框元素');
+    }
+
+    // 生成报告按钮事件
+    const generateReportBtn = document.getElementById('generateReportBtn');
+    if (generateReportBtn) {
+        generateReportBtn.addEventListener('click', function() {
+            console.log('生成报告按钮被点击');
+
+            // 从全局变量或其他方式获取参数
+            const datasetId = window.currentDatasetId;
+            const projectId = window.currentProjectId;
+
+            console.log('报告生成参数:', { datasetId, projectId });
+
+            if (!datasetId || !projectId) {
+                console.error('缺少报告生成参数');
+                alert('缺少必要参数，无法生成报告');
+                return;
+            }
+
+            // 显示报告模态框
+            const reportModal = new bootstrap.Modal(document.getElementById('reportModal'));
+            reportModal.show();
+
+            // 生成报告
+            generateLogicCheckReport(datasetId, projectId);
+        });
+    } else {
+        console.error('找不到生成报告按钮');
+    }
+    
+    // 保存编辑按钮事件
+    document.getElementById('saveEditBtn').addEventListener('click', function() {
+        const form = document.getElementById('editDataForm');
+        
+        // 基本表单验证
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        
+        const formData = new FormData(form);
+        const recordId = document.getElementById('editRecordId').value;
+        const datasetId = document.getElementById('editDatasetId').value;
+        const fieldName = document.getElementById('editFieldName').value;
+        
+        // 禁用按钮，显示加载状态
+        this.disabled = true;
+        const originalText = this.textContent;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 保存中...';
+        
+        // 发送API请求修改数据
+        fetch('/api/datasets/update_field', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // 关闭模态框
+                const editModal = bootstrap.Modal.getInstance(document.getElementById('editDataModal'));
+                editModal.hide();
+                
+                // 更新表格中的数据
+                const row = document.querySelector(`[data-record-id="${recordId}"][data-field-name="${fieldName}"]`).closest('tr');
+                if (row) {
+                    row.querySelector('.current-value-cell').textContent = formData.get('new_value');
+                    row.classList.add('table-success');
+                    setTimeout(() => {
+                        row.classList.remove('table-success');
+                    }, 3000);
+                }
+                
+                // 显示成功消息
+                showToast('成功', '数据已成功更新', 'success');
+            } else {
+                showToast('错误', data.message || '修改数据失败', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('更新数据失败:', error);
+            showToast('错误', '更新数据时发生错误', 'danger');
+        })
+        .finally(() => {
+            // 恢复按钮状态
+            this.disabled = false;
+            this.textContent = originalText;
+        });
+    });
+    
+    // 下载HTML报告按钮事件
+    document.getElementById('downloadReportBtn').addEventListener('click', function() {
+        const reportContent = document.getElementById('reportContent').innerHTML;
+        const datasetName = document.getElementById('logicCheckDatasetName').textContent;
+        const date = new Date().toISOString().slice(0, 10);
+        const filename = `${datasetName}-逻辑核查报告-${date}.html`;
+        
+        // 创建HTML文件内容
+        const htmlContent = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <title>${datasetName} - 逻辑核查报告</title>
+                <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+                <style>
+                    body { padding: 20px; }
+                    .report-header { margin-bottom: 30px; text-align: center; }
+                    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+                    th, td { padding: 8px; border: 1px solid #ddd; }
+                    th { background-color: #f2f2f2; }
+                    .stats-item { padding: 15px; border-radius: 5px; background-color: #f8f9fa; margin-bottom: 20px; }
+                    .stats-value { font-size: 24px; font-weight: bold; }
+                    .stats-label { color: #666; }
+                    .text-center { text-align: center; }
+                    .error-type-critical { color: #dc3545; font-weight: bold; }
+                    .error-type-warning { color: #ffc107; font-weight: bold; }
+                    .error-type-info { color: #0dcaf0; font-weight: bold; }
+                </style>
+            </head>
+            <body>
+                <div class="report-header">
+                    <h2>${datasetName} - 逻辑核查报告</h2>
+                    <p>生成日期: ${new Date().toLocaleString()}</p>
+                </div>
+                ${reportContent}
+            </body>
+            </html>
+        `;
+        
+        // 创建下载链接
+        const element = document.createElement('a');
+        element.setAttribute('href', 'data:text/html;charset=utf-8,' + encodeURIComponent(htmlContent));
+        element.setAttribute('download', filename);
+        element.style.display = 'none';
+        document.body.appendChild(element);
+        element.click();
+        document.body.removeChild(element);
+    });
+    
+    // 下载PDF报告按钮事件
+    document.getElementById('downloadPdfBtn').addEventListener('click', function() {
+            // 显示加载中
+            const originalText = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 生成PDF中...';
+            
+            // 创建临时按钮，用于显示加载进度
+            const loadingToast = document.createElement('div');
+            loadingToast.className = 'toast align-items-center bg-info text-white show';
+            loadingToast.setAttribute('role', 'alert');
+            loadingToast.style.position = 'fixed';
+            loadingToast.style.top = '20px';
+            loadingToast.style.right = '20px';
+            loadingToast.style.zIndex = '9999';
+            loadingToast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    正在服务器端生成PDF，请稍候...
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(loadingToast);
+            
+        // 获取数据集ID和项目ID
+        const datasetId = document.querySelector('.logic-check-btn').getAttribute('data-dataset-id');
+        const projectId = document.querySelector('.logic-check-btn').getAttribute('data-project-id');
+        
+        if (!datasetId || !projectId) {
+            document.body.removeChild(loadingToast);
+            this.disabled = false;
+            this.innerHTML = originalText;
+            showToast('错误', '无法获取数据集或项目信息', 'danger');
+            return;
+        }
+        
+        // 使用服务器端API生成PDF
+        try {
+            console.log("开始调用服务器API生成PDF...");
+                
+                // 创建下载链接，使用相对URL路径
+                const downloadUrl = `/api/datasets/${datasetId}/generate_pdf_report?project_id=${projectId}`;
+                console.log("使用服务器API生成PDF:", downloadUrl);
+                
+                // 创建一个隐藏的iframe来处理下载
+                // 这样做可以避免页面跳转，更好地处理下载流程
+                const downloadFrame = document.createElement('iframe');
+                downloadFrame.style.display = 'none';
+                document.body.appendChild(downloadFrame);
+                
+                downloadFrame.onload = function() {
+                    // 检查iframe是否加载了有效内容
+                    try {
+                        // 如果iframe加载了HTML内容（通常是错误页面），则提取错误信息
+                        const frameContent = downloadFrame.contentDocument || downloadFrame.contentWindow.document;
+                        if (frameContent) {
+                            try {
+                                const errorJson = JSON.parse(frameContent.body.textContent);
+                                if (errorJson && !errorJson.success) {
+                                    throw new Error(errorJson.message || '生成PDF失败');
+                                }
+                            } catch(e) {
+                                // 如果不是JSON响应，可能是其他错误页面
+                                if (frameContent.title && frameContent.title.includes('Error')) {
+                                    throw new Error('服务器返回错误');
+                                }
+                            }
+                        }
+                        
+                        // 如果没有捕获到错误，则认为下载成功
+                        console.log("PDF生成成功，已开始下载");
+                            
+                            // 恢复按钮状态
+                            this.disabled = false;
+                            this.innerHTML = originalText;
+                            
+                            // 移除临时内容和加载提示
+                            document.body.removeChild(loadingToast);
+                        setTimeout(() => {
+                            document.body.removeChild(downloadFrame);
+                        }, 5000);
+                            
+                            // 显示成功消息
+                        showToast('成功', 'PDF报告已生成，正在下载...', 'success');
+                    } catch (error) {
+                        console.error('PDF生成失败:', error);
+                            
+                            // 恢复按钮状态
+                            this.disabled = false;
+                            this.innerHTML = originalText;
+                            
+                            // 移除临时内容和加载提示
+                            document.body.removeChild(loadingToast);
+                        document.body.removeChild(downloadFrame);
+                            
+                            // 显示错误消息
+                        showToast('错误', `生成PDF报告失败: ${error.message}`, 'danger');
+                    }
+                }.bind(this);
+                
+                // 处理iframe加载错误
+                downloadFrame.onerror = function() {
+                    console.error('下载框架加载失败');
+                    
+                    // 恢复按钮状态
+                    this.disabled = false;
+                    this.innerHTML = originalText;
+                    
+                    // 移除临时内容和加载提示
+                    document.body.removeChild(loadingToast);
+                    document.body.removeChild(downloadFrame);
+                    
+                    // 显示错误消息
+                    showToast('错误', '无法连接到服务器', 'danger');
+                }.bind(this);
+                
+                // 设置iframe的源地址开始下载
+                // 使用fetch API获取PDF数据，然后创建blob URL
+                fetch(downloadUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('网络响应不正常');
+                        }
+                        return response.blob();
+                    })
+                    .then(blob => {
+                        // 创建blob URL
+                        const blobUrl = URL.createObjectURL(blob);
+                        
+                        // 设置iframe的src为blob URL
+                        downloadFrame.src = blobUrl;
+                        
+                        // 也可以创建一个下载链接
+                        const downloadLink = document.createElement('a');
+                        downloadLink.href = blobUrl;
+                        downloadLink.download = `逻辑核查报告-${new Date().toISOString().split('T')[0]}.pdf`;
+                        downloadLink.style.display = 'none';
+                        document.body.appendChild(downloadLink);
+                        
+                        // 触发下载
+                        downloadLink.click();
+                        
+                        // 清理
+                        setTimeout(() => {
+                            document.body.removeChild(downloadLink);
+                            URL.revokeObjectURL(blobUrl);
+                        }, 100);
+                    })
+                    .catch(error => {
+                        console.error('下载PDF时出错:', error);
+                        
+                        // 恢复按钮状态
+                        this.disabled = false;
+                        this.innerHTML = originalText;
+                        
+                        // 移除临时内容和加载提示
+                        document.body.removeChild(loadingToast);
+                        document.body.removeChild(downloadFrame);
+                        
+                        // 显示错误消息
+                        showToast('错误', `下载PDF失败: ${error.message}`, 'danger');
+                    });
+                
+            } catch (error) {
+                console.error('准备PDF下载时出错:', error);
+                
+                // 恢复按钮状态
+                this.disabled = false;
+                this.innerHTML = originalText;
+                
+                // 移除加载提示
+                document.body.removeChild(loadingToast);
+                
+                // 显示错误消息
+                showToast('错误', `准备PDF内容失败: ${error.message}`, 'danger');
+        }
+    }.bind(document.getElementById('downloadPdfBtn')));
+});
+
+// 执行逻辑核查函数
+function performLogicCheck(datasetId, projectId) {
+    console.log('=== performLogicCheck函数开始执行 ===');
+    console.log('参数:', { datasetId, projectId });
+
+    // 保存参数到全局变量，供报告生成使用
+    window.currentDatasetId = datasetId;
+    window.currentProjectId = projectId;
+    console.log('参数已保存到全局变量');
+
+    const apiUrl = `/api/datasets/${datasetId}/logic_check?project_id=${projectId}`;
+    console.log('API请求URL:', apiUrl);
+
+    // 发送API请求执行逻辑核查
+    fetch(apiUrl)
+        .then(response => {
+            console.log('API响应状态:', response.status);
+            console.log('API响应头:', response.headers);
+
+            if (!response.ok) {
+                throw new Error(`HTTP错误! 状态码: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('=== API响应数据 ===');
+            console.log('完整响应:', data);
+            console.log('success:', data.success);
+            console.log('stats:', data.stats);
+            console.log('errors数量:', data.errors ? data.errors.length : 0);
+
+            if (data.success) {
+                console.log('逻辑核查成功，开始更新UI...');
+
+                // 隐藏加载中，显示结果
+                const loadingElement = document.querySelector('.logic-check-loading');
+                const resultsElement = document.querySelector('.logic-check-results');
+                const reportBtn = document.getElementById('generateReportBtn');
+
+                if (loadingElement) {
+                    loadingElement.classList.add('d-none');
+                    console.log('隐藏加载状态');
+                } else {
+                    console.error('找不到加载元素');
+                }
+
+                if (resultsElement) {
+                    resultsElement.classList.remove('d-none');
+                    console.log('显示结果区域');
+                } else {
+                    console.error('找不到结果元素');
+                }
+
+                if (reportBtn) {
+                    reportBtn.classList.remove('d-none');
+                    console.log('显示报告按钮');
+                } else {
+                    console.error('找不到报告按钮');
+                }
+                
+                // 更新统计信息
+                document.getElementById('totalRecordsChecked').textContent = data.stats.total_records;
+                document.getElementById('validRecordsCount').textContent = data.stats.valid_records;
+                document.getElementById('invalidRecordsCount').textContent = data.stats.invalid_records;
+                document.getElementById('logicErrorsCount').textContent = data.stats.total_errors;
+                
+                // 更新错误列表
+                const tableBody = document.getElementById('logicErrorsTableBody');
+                tableBody.innerHTML = '';
+                
+                if (data.errors && data.errors.length > 0) {
+                    document.getElementById('noErrorsMessage').classList.add('d-none');
+                    
+                    data.errors.forEach(error => {
+                        const row = document.createElement('tr');
+                        row.classList.add('logic-error-row');
+                        
+                        // 设置错误类型样式
+                        let errorTypeClass = 'error-type-info';
+                        if (error.severity === 'critical') {
+                            errorTypeClass = 'error-type-critical';
+                        } else if (error.severity === 'warning') {
+                            errorTypeClass = 'error-type-warning';
+                        }
+                        
+                        row.innerHTML = `
+                            <td>${error.record_id}</td>
+                            <td>${error.field_name}</td>
+                            <td><span class="current-value-cell">${error.current_value}</span></td>
+                            <td class="${errorTypeClass}">${error.error_type}</td>
+                            <td><span class="suggested-value-cell">${error.suggested_value || '-'}</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-primary edit-record-btn" 
+                                    data-record-id="${error.record_id}"
+                                    data-dataset-id="${datasetId}"
+                                    data-field-name="${error.field_name}"
+                                    data-current-value="${error.current_value}"
+                                    data-suggested-value="${error.suggested_value || ''}">
+                                    <i class="bi bi-pencil"></i> 修改
+                                </button>
+                            </td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                    
+                    // 为修改按钮添加事件监听
+                    document.querySelectorAll('.edit-record-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const recordId = this.getAttribute('data-record-id');
+                            const datasetId = this.getAttribute('data-dataset-id');
+                            const fieldName = this.getAttribute('data-field-name');
+                            const currentValue = this.getAttribute('data-current-value');
+                            const suggestedValue = this.getAttribute('data-suggested-value');
+                            
+                            // 打开编辑模态框
+                            document.getElementById('editRecordId').value = recordId;
+                            document.getElementById('editDatasetId').value = datasetId;
+                            document.getElementById('editFieldName').value = fieldName;
+                            document.getElementById('currentValue').value = currentValue;
+                            document.getElementById('newValue').value = suggestedValue;
+                            document.getElementById('editDataModalLabel').textContent = `修改数据 - ${fieldName}`;
+                            
+                            const editModal = new bootstrap.Modal(document.getElementById('editDataModal'));
+                            editModal.show();
+                        });
+                    });
+                } else {
+                    // 没有错误
+                    document.getElementById('noErrorsMessage').classList.remove('d-none');
+                }
+            } else {
+                // 显示错误信息
+                showToast('错误', data.message || '执行逻辑核查失败', 'danger');
+                document.querySelector('.logic-check-loading').classList.add('d-none');
+            }
+        })
+        .catch(error => {
+            console.error('=== 逻辑核查请求失败 ===');
+            console.error('错误对象:', error);
+            console.error('错误消息:', error.message);
+            console.error('错误堆栈:', error.stack);
+
+            // 隐藏加载状态
+            const loadingElement = document.querySelector('.logic-check-loading');
+            if (loadingElement) {
+                loadingElement.classList.add('d-none');
+                console.log('隐藏加载状态');
+            }
+
+            // 显示错误信息
+            if (typeof showToast === 'function') {
+                showToast('错误', `执行逻辑核查时发生错误: ${error.message}`, 'danger');
+            } else {
+                alert(`执行逻辑核查时发生错误: ${error.message}`);
+            }
+        });
+}
+
+// 生成逻辑核查报告函数
+function generateLogicCheckReport(datasetId, projectId) {
+    fetch(`/api/datasets/${datasetId}/logic_check_report?project_id=${projectId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // 更新报告内容
+                document.getElementById('reportContent').innerHTML = data.report_html;
+                console.log("报告HTML已加载");
+                
+                // 使用我们的注入方法获取数据并渲染图表
+                injectDataAndRenderCharts(datasetId, projectId);
+            } else {
+                document.getElementById('reportContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        生成报告失败: ${data.message || '未知错误'}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('生成报告失败:', error);
+            document.getElementById('reportContent').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    生成报告失败: 发生未知错误
+                </div>
+            `;
+        });
+}
+
+// 准备并渲染图表函数
+async function prepareAndRenderCharts() {
+    return new Promise(async (resolve, reject) => {
+        try {
+            // 确保Vega库已加载
+            await loadVegaLibsIfNeeded();
+            
+            const reportDiv = document.getElementById('reportContent');
+            console.log("开始提取图表数据");
+            
+            // 直接从全局变量获取数据
+            const severityData = window.severityData;
+            const fieldErrorData = window.fieldErrorData;
+            const errorTypeData = window.errorTypeData;
+            const timeTrendData = window.timeTrendData;
+            
+            console.log("数据检查:", {
+                severityData: !!severityData,
+                fieldErrorData: !!fieldErrorData && Array.isArray(fieldErrorData) && fieldErrorData.length,
+                errorTypeData: !!errorTypeData && Array.isArray(errorTypeData) && errorTypeData.length,
+                timeTrendData: !!timeTrendData && Array.isArray(timeTrendData) && timeTrendData.length
+            });
+            
+            // 检查必要的容器是否存在
+            const severityChartEl = document.getElementById('severityChart');
+            const fieldErrorsChartEl = document.getElementById('fieldErrorsChart');
+            const errorTypesChartEl = document.getElementById('errorTypesChart');
+            const timeTrendChartEl = document.getElementById('timeTrendChart');
+            
+            console.log("图表容器检查:", {
+                severityChart: !!severityChartEl,
+                fieldErrorsChart: !!fieldErrorsChartEl,
+                errorTypesChart: !!errorTypesChartEl,
+                timeTrendChart: !!timeTrendChartEl
+            });
+            
+            // 渲染图表
+            if(severityData && severityChartEl) {
+                console.log("渲染饼图");
+                await renderPieChart(severityData);
+            }
+            
+            if(fieldErrorData && Array.isArray(fieldErrorData) && fieldErrorData.length > 0 && fieldErrorsChartEl) {
+                console.log("渲染字段错误图");
+                await renderBarChart('fieldErrorsChart', fieldErrorData, '字段错误分布', 'field', 'count', '字段名称', '错误数量');
+            }
+            
+            if(errorTypeData && Array.isArray(errorTypeData) && errorTypeData.length > 0 && errorTypesChartEl) {
+                console.log("渲染错误类型图");
+                await renderBarChart('errorTypesChart', errorTypeData, '错误类型分布', 'type', 'count', '错误类型', '错误数量');
+            }
+            
+            if(timeTrendData && Array.isArray(timeTrendData) && timeTrendData.length > 0 && timeTrendChartEl) {
+                console.log("渲染时间趋势图");
+                await renderLineChart(timeTrendData);
+            }
+            
+            // 等待一小段时间确保渲染完成
+            setTimeout(() => {
+                console.log("图表渲染过程完成");
+                resolve();
+            }, 500);
+        } catch(error) {
+            console.error('准备图表渲染过程出错:', error);
+            reject(error);
+        }
+    });
+}
+
+// 加载Vega库如果需要
+async function loadVegaLibsIfNeeded() {
+    return new Promise((resolve, reject) => {
+        try {
+            // 首先直接添加库的声明，避免引用错误
+            if (typeof window.vega === 'undefined') window.vega = {};
+            if (typeof window.vegaLite === 'undefined') window.vegaLite = {};
+            if (typeof window.vegaEmbed === 'undefined') window.vegaEmbed = function() {
+                console.warn("使用临时vegaEmbed函数，正在等待真正的库加载");
+                return Promise.reject("库尚未加载");
+            };
+            
+            // 然后加载实际的库
+            let libsToLoad = [];
+            
+            if (typeof window.vega.version === 'undefined') {
+                libsToLoad.push({
+                    name: 'vega',
+                    url: 'https://cdn.jsdelivr.net/npm/vega@5.22.1/build/vega.min.js'
+                });
+            }
+            
+            if (typeof window.vegaLite.version === 'undefined') {
+                libsToLoad.push({
+                    name: 'vegaLite',
+                    url: 'https://cdn.jsdelivr.net/npm/vega-lite@5.6.0/build/vega-lite.min.js'
+                });
+            }
+            
+            if (typeof window.vegaEmbed.version === 'undefined') {
+                libsToLoad.push({
+                    name: 'vegaEmbed',
+                    url: 'https://cdn.jsdelivr.net/npm/vega-embed@6.21.0/build/vega-embed.min.js'
+                });
+            }
+            
+            if (libsToLoad.length === 0) {
+                console.log("所有Vega库已加载");
+                resolve();
+                return;
+            }
+            
+            console.log("需要加载Vega库:", libsToLoad.map(lib => lib.name));
+            
+            // 按顺序加载库
+            function loadNextLib(index) {
+                if (index >= libsToLoad.length) {
+                    console.log("所有库加载完成");
+                    resolve();
+                    return;
+                }
+                
+                const lib = libsToLoad[index];
+                console.log(`正在加载库: ${lib.name}`);
+                
+                const script = document.createElement('script');
+                script.src = lib.url;
+                script.async = false; // 确保按顺序加载
+                script.onload = () => {
+                    console.log(`库加载完成: ${lib.name}`);
+                    loadNextLib(index + 1);
+                };
+                script.onerror = (e) => {
+                    console.error(`加载库失败: ${lib.name}`, e);
+                    // 继续尝试加载下一个库
+                    loadNextLib(index + 1);
+                };
+                document.head.appendChild(script);
+            }
+            
+            // 开始顺序加载
+            loadNextLib(0);
+        } catch (e) {
+            console.error("设置库加载过程时出错:", e);
+            // 即使出错也尝试解析
+            resolve();
+        }
+    });
+}
+
+// 渲染饼图函数
+async function renderPieChart(data) {
+    const spec = {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "错误严重程度分布",
+        "width": "container", 
+        "height": 250,
+        "autosize": {"type": "fit", "contains": "padding"},
+        "data": {
+            "values": data
+        },
+        "mark": {"type": "arc", "innerRadius": 50, "outerRadius": 100},
+        "view": {"stroke": null},
+        "encoding": {
+            "theta": {"field": "value", "type": "quantitative", "stack": true},
+            "color": {
+                "field": "category", 
+                "type": "nominal",
+                "scale": {"domain": ["严重", "警告", "提示", "无错误"], "range": ["#dc3545", "#ffc107", "#17a2b8", "#28a745"]},
+                "legend": {"title": "错误级别", "labelFont": "sans-serif", "symbolSize": 80}
+            },
+            "tooltip": [
+                {"field": "category", "type": "nominal", "title": "错误级别"},
+                {"field": "value", "type": "quantitative", "title": "数量"}
+            ]
+        }
+    };
+    
+    try {
+        // 确保vegaEmbed存在
+        if (typeof window.vegaEmbed === 'undefined') {
+            console.error('vegaEmbed未定义，无法渲染图表');
+            return;
+        }
+        
+        await window.vegaEmbed('#severityChart', spec, {
+            "renderer": "svg", 
+            "actions": false,
+            "defaultStyle": true,
+            "logLevel": 0  // 禁用日志记录以避免logger错误
+        });
+    } catch(e) {
+        console.error('渲染饼图失败:', e);
+    }
+}
+
+// 渲染条形图函数
+async function renderBarChart(containerId, data, title, xField, yField, xTitle, yTitle) {
+    const spec = {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": title,
+        "width": "container",
+        "height": 250,
+        "autosize": {"type": "fit", "contains": "padding"},
+        "data": {
+            "values": data
+        },
+        "mark": {"type": "bar", "cornerRadius": 2, "tooltip": true},
+        "view": {"stroke": null},
+        "encoding": {
+            "y": {
+                "field": xField,
+                "type": "nominal",
+                "sort": "-x",
+                "title": xTitle
+            },
+            "x": {
+                "field": yField,
+                "type": "quantitative",
+                "title": yTitle
+            },
+            "color": {"value": "#4285F4"},
+            "tooltip": [
+                {"field": xField, "type": "nominal", "title": xTitle},
+                {"field": yField, "type": "quantitative", "title": yTitle}
+            ]
+        }
+    };
+    
+    try {
+        // 确保vegaEmbed存在
+        if (typeof window.vegaEmbed === 'undefined') {
+            console.error('vegaEmbed未定义，无法渲染图表');
+            return;
+        }
+        
+        await window.vegaEmbed(`#${containerId}`, spec, {
+            "renderer": "svg",
+            "actions": false,
+            "defaultStyle": true,
+            "logLevel": 0  // 禁用日志记录以避免logger错误
+        });
+    } catch(e) {
+        console.error(`渲染条形图 ${containerId} 失败:`, e);
+    }
+}
+
+// 渲染折线图函数
+async function renderLineChart(data) {
+    const spec = {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "错误随时间趋势",
+        "width": "container",
+        "height": 250,
+        "autosize": {"type": "fit", "contains": "padding"},
+        "data": {
+            "values": data
+        },
+        "mark": {
+            "type": "line", 
+            "point": true, 
+            "tooltip": true
+        },
+        "view": {"stroke": null},
+        "encoding": {
+            "x": {
+                "field": "date",
+                "type": "temporal",
+                "title": "日期"
+            },
+            "y": {
+                "field": "count",
+                "type": "quantitative",
+                "title": "错误数量"
+            },
+            "color": {"value": "#4285F4"},
+            "tooltip": [
+                {"field": "date", "type": "temporal", "title": "日期"},
+                {"field": "count", "type": "quantitative", "title": "错误数量"}
+            ]
+        }
+    };
+    
+    try {
+        // 确保vegaEmbed存在
+        if (typeof window.vegaEmbed === 'undefined') {
+            console.error('vegaEmbed未定义，无法渲染图表');
+            return;
+        }
+        
+        await window.vegaEmbed('#timeTrendChart', spec, {
+            "renderer": "svg",
+            "actions": false,
+            "defaultStyle": true,
+            "logLevel": 0  // 禁用日志记录以避免logger错误
+        });
+    } catch(e) {
+        console.error('渲染折线图失败:', e);
+    }
+}
+
+// 使用jQuery将数据注入到页面中并激活图表函数
+function injectDataAndRenderCharts(datasetId, projectId) {
+    // 注入图表数据到页面
+    fetch(`/api/datasets/${datasetId}/logic_check_report?project_id=${projectId}&format=json`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // 将图表数据保存在全局变量中
+                window.severityData = data.severity_data;
+                window.fieldErrorData = data.field_error_data;
+                window.errorTypeData = data.error_type_data;
+                window.timeTrendData = data.time_trend_data;
+                
+                console.log("数据已注入全局变量:", {
+                    severityData: window.severityData,
+                    fieldErrorData: window.fieldErrorData,
+                    errorTypeData: window.errorTypeData,
+                    timeTrendData: window.timeTrendData
+                });
+                
+                // 渲染图表
+                prepareAndRenderCharts().then(() => {
+                    console.log("注入数据后图表渲染完成");
+                }).catch(error => {
+                    console.error("渲染图表时出错:", error);
+                });
+            } else {
+                console.error("获取图表数据失败:", data.message);
+            }
+        })
+        .catch(error => {
+            console.error("获取图表数据失败:", error);
+        });
+}
+
+// 显示提示消息
+function showToast(title, message, type) {
+    const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+    
+    const toast = document.createElement('div');
+    toast.className = `toast align-items-center border-0`;
+    toast.setAttribute('role', 'alert');
+    toast.setAttribute('aria-live', 'assertive');
+    toast.setAttribute('aria-atomic', 'true');
+    
+    const toastHeader = document.createElement('div');
+    toastHeader.className = `toast-header bg-${type} text-white`;
+    
+    const toastTitle = document.createElement('strong');
+    toastTitle.className = 'me-auto';
+    toastTitle.textContent = title;
+    
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'btn-close btn-close-white';
+    closeButton.setAttribute('data-bs-dismiss', 'toast');
+    closeButton.setAttribute('aria-label', '关闭');
+    
+    toastHeader.appendChild(toastTitle);
+    toastHeader.appendChild(closeButton);
+    
+    const toastBody = document.createElement('div');
+    toastBody.className = 'toast-body';
+    toastBody.textContent = message;
+    
+    toast.appendChild(toastHeader);
+    toast.appendChild(toastBody);
+    
+    toastContainer.appendChild(toast);
+    
+    const bsToast = new bootstrap.Toast(toast, {
+        delay: 5000
+    });
+    bsToast.show();
+    
+    // 自动移除元素
+    toast.addEventListener('hidden.bs.toast', function() {
+        this.remove();
+    });
+}
+
+// 创建Toast容器
+function createToastContainer() {
+    const container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'toast-container position-fixed top-0 end-0 p-3';
+    container.style.zIndex = '1050';
+    document.body.appendChild(container);
+    return container;
+}
+</script> 

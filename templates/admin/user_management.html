@@ -1,0 +1,1081 @@
+{% extends "clinical_base.html" %}
+{% set use_full_width = True %}
+
+{% block title %}用户管理 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block sidebar %}
+<!-- 用户统计 -->
+<div class="clinical-sidebar-box mb-3">
+    <div class="sidebar-box-title">
+        用户统计
+    </div>
+    <div class="sidebar-box-content">
+        <div class="enrollment-progress mb-3">
+            <div class="enrollment-bar" style="width: 60%">
+                研究者: {{ (users|selectattr('role', 'equalto', 'doctor')|list|length / users|length * 100)|round|int if users|length > 0 else 0 }}%
+            </div>
+        </div>
+        <div class="enrollment-progress mb-3">
+            <div class="enrollment-bar" style="width: 40%; background-color: #6c757d;">
+                管理员: {{ (users|selectattr('role', 'equalto', 'admin')|list|length / users|length * 100)|round|int if users|length > 0 else 0 }}%
+            </div>
+        </div>
+        
+        <div class="text-center mt-4">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ users|length }}</div>
+                        <div class="stat-label">总用户数</div>
+                    </div>
+                </div>
+                <div class="col-md-12 mt-3">
+                    <div class="stat-box">
+                        <div class="stat-value">{{ users|selectattr('role', 'equalto', 'doctor')|list|length }}</div>
+                        <div class="stat-label">研究者用户数</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 近期活动 -->
+<div class="clinical-sidebar-box">
+    <div class="sidebar-box-title">
+        近期用户活动
+    </div>
+    <div class="sidebar-box-content">
+        <div class="recent-activities">
+            <div class="activity-item">
+                <div class="activity-icon">
+                    <i class="bi bi-person-check-fill"></i>
+                </div>
+                <div class="activity-content">
+                    <div class="activity-user">admin</div>
+                    <div class="activity-action">登录系统</div>
+                    <div class="activity-time">{{ now().strftime('%Y-%m-%d %H:%M') }}</div>
+                </div>
+            </div>
+            <div class="activity-item">
+                <div class="activity-icon">
+                    <i class="bi bi-folder-plus"></i>
+                </div>
+                <div class="activity-content">
+                    <div class="activity-user">doctor</div>
+                    <div class="activity-action">创建新项目</div>
+                    <div class="activity-time">{{ (now() - timedelta(hours=2)).strftime('%Y-%m-%d %H:%M') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block full_width_content %}
+<!-- 添加自定义样式 -->
+<style>
+/* 修改基础模板中的样式，确保内容布局合理 */
+.col-md-9.col-lg-10.clinical-content {
+    padding: 15px !important;
+    flex: 0 0 calc(100% - 250px) !important;
+    max-width: calc(100% - 250px) !important;
+    overflow-x: hidden; /* 防止水平溢出 */
+}
+
+/* 显示左侧栏，隐藏右侧栏 */
+.col-md-3.col-lg-2.clinical-sidebar {
+    display: block !important;
+    flex: 0 0 250px !important;
+    max-width: 250px !important;
+}
+
+/* 隐藏右侧栏 */
+.clinical-right-sidebar {
+    display: none !important;
+}
+
+.dashboard-container {
+    width: 100%;
+    padding: 0 15px;
+    box-sizing: border-box;
+    max-width: 100%; /* 确保容器可以占据所有可用空间 */
+}
+
+/* 确保表格可以横向滚动 */
+.table-responsive {
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 15px; /* 添加底部内边距，避免滚动条遮挡内容 */
+    max-width: none; /* 移除最大宽度限制 */
+}
+
+/* 调整信息卡片宽度 */
+.clinical-info-box {
+    width: 100%;
+    max-width: 1800; /* 移除最大宽度限制 */
+    margin-bottom: 20px;
+}
+
+.info-box-content {
+    padding: 15px;
+    width: 100%;
+    overflow-x: auto; /* 允许内容横向滚动 */
+}
+
+/* 确保页面内容在任何缩放比例下都合理显示 */
+@media (max-width: 991px) {
+    .col-md-9.col-lg-10.clinical-content {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+    
+    .col-md-3.col-lg-2.clinical-sidebar {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+}
+
+.stat-box {
+    text-align: center;
+    padding: 10px;
+    border-radius: 5px;
+    background-color: #f8f9fa;
+    margin-bottom: 10px;
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: bold;
+    color: #4e73df;
+}
+
+.stat-label {
+    font-size: 14px;
+    color: #666;
+}
+
+/* 优化表格样式 */
+.clinical-table {
+    width: 100%;
+    min-width: 1400px; /* 增加表格最小宽度，确保能完整显示所有内容 */
+}
+
+/* 调整表格单元格样式 */
+.clinical-table th,
+.clinical-table td {
+    padding: 10px 8px;
+    white-space: nowrap; /* 防止内容换行 */
+}
+
+/* 操作按钮列宽度调整 */
+.clinical-table th:last-child,
+.clinical-table td:last-child {
+    min-width: 150px; /* 减少操作列宽度 */
+    position: relative; /* 为浮动按钮提供相对定位 */
+}
+
+/* 图标按钮样式 */
+.action-buttons {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+}
+
+.icon-button {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    cursor: pointer;
+    color: white;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+.icon-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+}
+
+.icon-button.edit {
+    background-color: #4e73df;
+}
+
+.icon-button.reset {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.icon-button.enable {
+    background-color: #28a745;
+}
+
+.icon-button.disable {
+    background-color: #dc3545;
+}
+
+.icon-button.delete {
+    background-color: #dc3545;
+}
+
+/* 添加工具提示样式 */
+.icon-button .tooltip {
+    visibility: hidden;
+    width: 80px;
+    background-color: #333;
+    color: #fff;
+    text-align: center;
+    border-radius: 4px;
+    padding: 5px;
+    position: absolute;
+    z-index: 1;
+    bottom: 125%;
+    left: 50%;
+    margin-left: -40px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-size: 12px;
+    pointer-events: none;
+}
+
+.icon-button:hover .tooltip {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* 用户状态样式 */
+.status-active {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    background-color: #28a745;
+    color: white;
+}
+
+.status-inactive {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    background-color: #dc3545;
+    color: white;
+}
+
+.recent-activities {
+    padding: 0;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #f0f8ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.activity-icon i {
+    font-size: 18px;
+    color: #4e73df;
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-user {
+    font-weight: 600;
+    font-size: 14px;
+    color: #333;
+}
+
+.activity-action {
+    font-size: 12px;
+    color: #666;
+}
+
+.activity-time {
+    font-size: 12px;
+    color: #999;
+    margin-top: 3px;
+}
+
+/* 搜索框样式 */
+.search-container {
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    max-width: 500px;
+}
+
+.search-input {
+    flex: 1;
+    padding: 8px 15px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.search-input:focus {
+    border-color: #4e73df;
+    box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+    outline: none;
+}
+
+.search-icon {
+    margin-right: 10px;
+    color: #6c757d;
+    font-size: 18px;
+}
+
+/* 无结果提示样式 */
+.no-results {
+    text-align: center;
+    padding: 20px;
+    color: #6c757d;
+    font-style: italic;
+}
+
+/* 表格容器相对定位 */
+.table-container {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* 操作列固定在右侧 */
+.clinical-table {
+    width: 100%;
+    min-width: 1400px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+/* 固定操作列样式 */
+.clinical-table th.actions-column,
+.clinical-table td.actions-column {
+    position: sticky !important;
+    right: 0 !important;
+    background-color: #fff !important; /* 确保背景色遮挡后面的内容 */
+    z-index: 100 !important;
+    box-shadow: -5px 0 5px rgba(0, 0, 0, 0.1) !important;
+    min-width: 150px !important;
+    text-align: center !important;
+}
+
+/* 表头固定样式 */
+.clinical-table thead th {
+    position: sticky;
+    top: 0;
+    background-color: #f8f9fa;
+    z-index: 5;
+}
+
+/* 操作列表头同时固定顶部和右侧 */
+.clinical-table thead th.actions-column {
+    z-index: 150 !important; /* 确保在最上层 */
+    right: 0 !important;
+}
+
+/* 操作按钮列宽度调整 */
+.clinical-table th.actions-column,
+.clinical-table td.actions-column {
+    min-width: 150px;
+    position: relative;
+}
+
+/* 确保操作列在滚动时保持可见 */
+@media screen and (max-width: 1800px) {
+    .table-container {
+        overflow-x: auto;
+    }
+    
+    .clinical-table td.actions-column {
+        border-left: 1px solid #dee2e6;
+    }
+    
+    .clinical-table th.actions-column {
+        border-left: 1px solid #dee2e6;
+    }
+}
+
+/* 表格行交替颜色 */
+.clinical-table tbody tr:nth-child(odd) td.actions-column {
+    background-color: #fff !important;
+}
+
+.clinical-table tbody tr:nth-child(even) td.actions-column {
+    background-color: #f9f9f9 !important;
+}
+</style>
+
+<div class="dashboard-container">
+    <div class="content-title text-center">
+        用户管理 <i class="bi bi-people-fill info-icon"></i>
+        <div class="float-end">
+            <button type="button" class="clinical-button" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                <i class="bi bi-person-plus me-1"></i>添加用户
+            </button>
+        </div>
+    </div>
+
+    <!-- 用户列表 -->
+    <div class="clinical-info-box dashboard-box" style="width: 100%; max-width: 1800px;">
+        <div class="info-box-title">
+            用户列表
+        </div>
+        <div class="info-box-content" style="width: 100%; padding: 0;">
+            <!-- 添加搜索框 -->
+            <div class="p-3">
+                <div class="search-container">
+                    <i class="bi bi-search search-icon"></i>
+                    <input type="text" id="userSearchInput" class="search-input" placeholder="搜索用户（姓名、用户名、邮箱、单位、科室...）">
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="clinical-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>姓名</th>
+                            <th>性别</th>
+                            <th>邮箱</th>
+                            <th>联系电话</th>
+                            <th>中心名称</th>
+                            <th>单位</th>
+                            <th>科室</th>
+                            <th>职称</th>
+                            <th>角色</th>
+                            <th>创建时间</th>
+                            <th>状态</th>
+                            <th class="actions-column">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody">
+                        {% for user in users %}
+                        <tr class="user-row">
+                            <td>{{ user.id }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.name or '-' }}</td>
+                            <td>{{ user.gender or '-' }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.phone or '-' }}</td>
+                            <td>{{ user.center_name or '-' }}</td>
+                            <td>{{ user.institution or '-' }}</td>
+                            <td>{{ user.department or '-' }}</td>
+                            <td>{{ user.professional_title or '-' }}</td>
+                            <td>
+                                {% if user.role == 'admin' %}
+                                    <span class="status-available">管理员</span>
+                                {% else %}
+                                    <span class="status-available" style="background-color: #336699;">研究者</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                {% if user.is_disabled %}
+                                    <span class="status-inactive">已停用</span>
+                                {% else %}
+                                    <span class="status-active">正常</span>
+                                {% endif %}
+                            </td>
+                            <td class="actions-column">
+                                <div class="action-buttons">
+                                    <button class="icon-button edit edit-user" data-id="{{ user.id }}">
+                                        <i class="bi bi-pencil-fill"></i>
+                                        <span class="tooltip">编辑</span>
+                                    </button>
+                                    <button class="icon-button reset reset-password" data-id="{{ user.id }}">
+                                        <i class="bi bi-key-fill"></i>
+                                        <span class="tooltip">复位密码</span>
+                                    </button>
+                                    {% if user.is_disabled %}
+                                        <button class="icon-button enable toggle-status" data-id="{{ user.id }}" data-status="enable">
+                                            <i class="bi bi-person-check-fill"></i>
+                                            <span class="tooltip">启用</span>
+                                        </button>
+                                    {% else %}
+                                        <button class="icon-button disable toggle-status" data-id="{{ user.id }}" data-status="disable">
+                                            <i class="bi bi-person-x-fill"></i>
+                                            <span class="tooltip">停用</span>
+                                        </button>
+                                    {% endif %}
+                                    <button class="icon-button delete delete-user" data-id="{{ user.id }}">
+                                        <i class="bi bi-trash-fill"></i>
+                                        <span class="tooltip">删除</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加用户模态框 -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addUserModalLabel">添加用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('add_user') }}" method="POST" id="addUserForm">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="add_csrf_token">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">用户名</label>
+                        {{ form.username(class="form-control", id="username") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">邮箱</label>
+                        {{ form.email(class="form-control", id="email") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">密码</label>
+                        {{ form.password(class="form-control", id="password") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="role" class="form-label">角色</label>
+                        {{ form.role(class="form-select", id="role") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="name" class="form-label">姓名</label>
+                        {{ form.name(class="form-control", id="name") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="gender" class="form-label">性别</label>
+                        {{ form.gender(class="form-select", id="gender") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">联系电话</label>
+                        {{ form.phone(class="form-control", id="phone") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="center_name" class="form-label">所属中心</label>
+                        <select class="form-select" id="center_name" name="center_name">
+                            <option value="">-- 请选择研究中心 --</option>
+                            {% if research_centers %}
+                                {% for center in research_centers %}
+                                <option value="{{ center.name }}">{{ center.name }} ({{ center.center_id }})</option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                        {% if not research_centers %}
+                        <div class="text-danger mt-2">
+                            <small>暂无研究中心，请先 <a href="{{ url_for('admin.admin_research_centers') }}" target="_blank">创建研究中心</a></small>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="institution" class="form-label">单位</label>
+                        {{ form.institution(class="form-control", id="institution") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="department" class="form-label">科室</label>
+                        {{ form.department(class="form-control", id="department") }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="professional_title" class="form-label">职称</label>
+                        {{ form.professional_title(class="form-control", id="professional_title") }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="clinical-button">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑用户模态框 -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editUserModalLabel">编辑用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editUserForm" action="{{ url_for('update_user') }}" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" id="edit_csrf_token">
+                    <input type="hidden" id="edit_user_id" name="user_id">
+                    <div class="mb-3">
+                        <label for="edit_username" class="form-label">用户名</label>
+                        <input type="text" class="form-control" id="edit_username" name="username" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_email" class="form-label">邮箱</label>
+                        <input type="email" class="form-control" id="edit_email" name="email">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_role" class="form-label">角色</label>
+                        <select class="form-select" id="edit_role" name="role">
+                            <option value="doctor">研究者</option>
+                            <option value="admin">管理员</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_name" class="form-label">姓名</label>
+                        <input type="text" class="form-control" id="edit_name" name="name">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_gender" class="form-label">性别</label>
+                        <select class="form-select" id="edit_gender" name="gender">
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_phone" class="form-label">联系电话</label>
+                        <input type="text" class="form-control" id="edit_phone" name="phone">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_center_name" class="form-label">所属中心</label>
+                        <select class="form-select" id="edit_center_name" name="center_name">
+                            <option value="">-- 请选择研究中心 --</option>
+                            {% if research_centers %}
+                                {% for center in research_centers %}
+                                <option value="{{ center.name }}">{{ center.name }} ({{ center.center_id }})</option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                        {% if not research_centers %}
+                        <div class="text-danger mt-2">
+                            <small>暂无研究中心，请先 <a href="{{ url_for('admin.admin_research_centers') }}" target="_blank">创建研究中心</a></small>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_institution" class="form-label">单位</label>
+                        <input type="text" class="form-control" id="edit_institution" name="institution">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_department" class="form-label">科室</label>
+                        <input type="text" class="form-control" id="edit_department" name="department">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_professional_title" class="form-label">职称</label>
+                        <input type="text" class="form-control" id="edit_professional_title" name="professional_title">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="clinical-button">保存修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 使用事件委托处理点击事件
+    document.addEventListener('DOMContentLoaded', function() {
+        // 确保操作列固定在右侧
+        function ensureFixedActionColumn() {
+            const actionCells = document.querySelectorAll('.actions-column');
+            actionCells.forEach(cell => {
+                cell.style.position = 'sticky';
+                cell.style.right = '0';
+                cell.style.zIndex = '100';
+                cell.style.backgroundColor = cell.closest('thead') ? '#f8f9fa' : '#fff';
+            });
+        }
+        
+        // 页面加载和窗口调整时确保固定列
+        ensureFixedActionColumn();
+        window.addEventListener('resize', ensureFixedActionColumn);
+        
+        // 添加模糊搜索功能
+        const searchInput = document.getElementById('userSearchInput');
+        if (searchInput) {
+            searchInput.addEventListener('keyup', function() {
+                const searchValue = this.value.toLowerCase().trim();
+                filterUserTable(searchValue);
+            });
+        }
+        
+        // 添加用户模态框显示前清空表单
+        document.querySelector('[data-bs-toggle="modal"][data-bs-target="#addUserModal"]').addEventListener('click', function() {
+            // 清空表单
+            const form = document.getElementById('addUserForm');
+            form.reset();
+            
+            // 清除验证反馈信息
+            const feedbackElements = form.querySelectorAll('[id$="-feedback"]');
+            feedbackElements.forEach(elem => elem.remove());
+        });
+        
+        // 编辑用户
+        document.querySelectorAll('.edit-user').forEach(function(button) {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                var userId = this.getAttribute('data-id');
+                editUser(userId);
+            });
+        });
+        
+        // 删除用户
+        document.querySelectorAll('.delete-user').forEach(function(button) {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                var userId = this.getAttribute('data-id');
+                deleteUser(userId);
+            });
+        });
+        
+        // 复位密码
+        document.querySelectorAll('.reset-password').forEach(function(button) {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                var userId = this.getAttribute('data-id');
+                resetPassword(userId);
+            });
+        });
+        
+        // 停用/启用用户
+        document.querySelectorAll('.toggle-status').forEach(function(button) {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                var userId = this.getAttribute('data-id');
+                var action = this.getAttribute('data-status');
+                var actionText = action === 'disable' ? '停用' : '启用';
+                
+                if (confirm(`确定要${actionText}该用户吗？`)) {
+                    toggleUserStatus(userId, this);
+                }
+            });
+        });
+        
+        // 用户名实时验证
+        const usernameInput = document.getElementById('username');
+        if (usernameInput) {
+            usernameInput.addEventListener('blur', function() {
+                if (this.value.trim() === '') return;
+                
+                checkUsername(this.value);
+            });
+        }
+        
+        // 邮箱实时验证
+        const emailInput = document.getElementById('email');
+        if (emailInput) {
+            emailInput.addEventListener('blur', function() {
+                if (this.value.trim() === '') return;
+                
+                checkEmail(this.value);
+            });
+        }
+    });
+    
+    function editUser(userId) {
+        // 获取用户数据并填充表单
+        fetch('/api/get_user/' + userId, {
+            method: 'GET',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token() }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const user = data.user;
+                
+                // 填充表单字段
+                document.getElementById('edit_user_id').value = user.id;
+                document.getElementById('edit_username').value = user.username;
+                document.getElementById('edit_email').value = user.email;
+                document.getElementById('edit_role').value = user.role;
+                document.getElementById('edit_name').value = user.name || '';
+                document.getElementById('edit_gender').value = user.gender || '男';
+                document.getElementById('edit_phone').value = user.phone || '';
+                
+                // 设置所属中心
+                const centerSelect = document.getElementById('edit_center_name');
+                if (centerSelect) {
+                    // 先尝试寻找匹配的选项
+                    let found = false;
+                    for (let i = 0; i < centerSelect.options.length; i++) {
+                        if (centerSelect.options[i].value === user.center_name) {
+                            centerSelect.selectedIndex = i;
+                            found = true;
+                            break;
+                        }
+                    }
+                    
+                    // 如果没有匹配的选项但用户有中心名称，添加一个新选项
+                    if (!found && user.center_name) {
+                        const option = new Option(user.center_name, user.center_name);
+                        centerSelect.add(option);
+                        option.selected = true;
+                    }
+                }
+                
+                document.getElementById('edit_institution').value = user.institution || '';
+                document.getElementById('edit_department').value = user.department || '';
+                document.getElementById('edit_professional_title').value = user.professional_title || '';
+                
+                // 显示模态框
+                const editModal = new bootstrap.Modal(document.getElementById('editUserModal'));
+                editModal.show();
+            } else {
+                alert('获取用户信息失败: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('请求出错: ' + error);
+        });
+    }
+    
+    // 提交编辑表单
+    document.getElementById('editUserForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const userData = {
+            user_id: formData.get('user_id'),
+            email: formData.get('email'),
+            role: formData.get('role'),
+            name: formData.get('name'),
+            gender: formData.get('gender'),
+            phone: formData.get('phone'),
+            center_name: formData.get('center_name'),
+            institution: formData.get('institution'),
+            department: formData.get('department'),
+            professional_title: formData.get('professional_title')
+        };
+        
+        fetch('/api/update_user', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token() }}',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(userData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('用户信息更新成功！');
+                // 关闭模态框并刷新页面
+                const editModal = bootstrap.Modal.getInstance(document.getElementById('editUserModal'));
+                editModal.hide();
+                window.location.reload();
+            } else {
+                alert('更新失败: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('请求出错: ' + error);
+        });
+    });
+    
+    function deleteUser(userId) {
+        if (confirm('确定要删除该用户吗？')) {
+            // 发送删除用户请求
+            fetch('/api/delete_user/' + userId, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token() }}',
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('用户删除成功！');
+                    // 刷新页面
+                    window.location.reload();
+                } else {
+                    alert('删除失败: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('请求出错: ' + error);
+            });
+        }
+    }
+    
+    function resetPassword(userId) {
+        if (confirm('确定要将该用户密码复位为"000000"吗？')) {
+            // 发送复位密码请求
+            fetch('/admin/reset_password/' + userId, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token() }}',
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('密码复位成功！');
+                } else {
+                    alert('密码复位失败: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('请求出错: ' + error);
+            });
+        }
+    }
+    
+    function toggleUserStatus(userId, button) {
+        // 发送切换用户状态请求
+        fetch('/api/toggle_user_status/' + userId, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token() }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                
+                // 更新按钮和状态显示
+                const row = button.closest('tr');
+                const statusCell = row.querySelector('td:nth-last-child(2)');
+                const isDisabled = data.is_disabled;
+                
+                // 更新状态单元格
+                statusCell.innerHTML = isDisabled 
+                    ? '<span class="status-inactive">已停用</span>' 
+                    : '<span class="status-active">正常</span>';
+                
+                // 更新按钮
+                if (isDisabled) {
+                    button.textContent = '启用';
+                    button.setAttribute('data-status', 'enable');
+                    button.style.backgroundColor = '#28a745';
+                } else {
+                    button.textContent = '停用';
+                    button.setAttribute('data-status', 'disable');
+                    button.style.backgroundColor = '#dc3545';
+                }
+            } else {
+                alert('操作失败: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('请求出错: ' + error);
+        });
+    }
+    
+    function checkUsername(username) {
+        fetch('/api/check_username', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token() }}',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ username: username })
+        })
+        .then(response => response.json())
+        .then(data => {
+            const feedbackElem = document.getElementById('username-feedback');
+            if (!feedbackElem) {
+                const inputGroup = document.getElementById('username').parentElement;
+                const newFeedback = document.createElement('div');
+                newFeedback.id = 'username-feedback';
+                newFeedback.className = data.valid ? 'text-success' : 'text-danger';
+                newFeedback.textContent = data.valid ? '用户名可用' : data.message;
+                inputGroup.appendChild(newFeedback);
+            } else {
+                feedbackElem.className = data.valid ? 'text-success' : 'text-danger';
+                feedbackElem.textContent = data.valid ? '用户名可用' : data.message;
+            }
+        });
+    }
+    
+    function checkEmail(email) {
+        fetch('/api/check_email', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token() }}',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email: email })
+        })
+        .then(response => response.json())
+        .then(data => {
+            const feedbackElem = document.getElementById('email-feedback');
+            if (!feedbackElem) {
+                const inputGroup = document.getElementById('email').parentElement;
+                const newFeedback = document.createElement('div');
+                newFeedback.id = 'email-feedback';
+                newFeedback.className = data.valid ? 'text-success' : 'text-danger';
+                newFeedback.textContent = data.valid ? '邮箱可用' : data.message;
+                inputGroup.appendChild(newFeedback);
+            } else {
+                feedbackElem.className = data.valid ? 'text-success' : 'text-danger';
+                feedbackElem.textContent = data.valid ? '邮箱可用' : data.message;
+            }
+        });
+    }
+
+    // 模糊搜索过滤表格
+    function filterUserTable(searchValue) {
+        const rows = document.querySelectorAll('#userTableBody .user-row');
+        let hasResults = false;
+        
+        rows.forEach(row => {
+            const textContent = row.textContent.toLowerCase();
+            if (textContent.includes(searchValue)) {
+                row.style.display = '';
+                hasResults = true;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // 显示或隐藏"无结果"提示
+        let noResultsRow = document.getElementById('noResultsRow');
+        if (!hasResults) {
+            if (!noResultsRow) {
+                const tbody = document.getElementById('userTableBody');
+                noResultsRow = document.createElement('tr');
+                noResultsRow.id = 'noResultsRow';
+                const td = document.createElement('td');
+                td.colSpan = 14; // 根据表格列数设置
+                td.className = 'no-results';
+                td.textContent = '没有找到匹配的用户';
+                noResultsRow.appendChild(td);
+                tbody.appendChild(noResultsRow);
+            } else {
+                noResultsRow.style.display = '';
+            }
+        } else if (noResultsRow) {
+            noResultsRow.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %} 

@@ -1,0 +1,1551 @@
+﻿{% extends "clinical_base.html" %}
+{% set use_full_width = True %}
+{% block title %}标准模块管理{% endblock %}
+
+{% block full_width_content %}
+<!-- 添加CSRF令牌 -->
+<meta name="csrf-token" content="{{ csrf_token() }}">
+
+<div class="clinical-content-header">
+    <h2><i class="bi bi-card-checklist"></i> 标准模块管理</h2>
+    <p>管理和维护数据标准化模块，用于快速创建具有标准字段的数据集</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">标准模块列表</h5>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModuleModal">
+                <i class="bi bi-plus-circle"></i> 新增模块
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>模块名称</th>
+                        <th>描述</th>
+                        <th>字段数量</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for module in modules %}
+                    <tr>
+                        <td>{{ module.id }}</td>
+                        <td>{{ module.name }}</td>
+                        <td>{{ module.description }}</td>
+                        <td>{{ module.field_count }}</td>
+                        <td>{{ module.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-info" onclick="viewModule('{{ module.id }}')" title="查看">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="editModule('{{ module.id }}')" title="修改">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteModule('{{ module.id }}')" title="删除">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 新增模块模态框 -->
+<div class="modal fade" id="addModuleModal" tabindex="-1" aria-labelledby="addModuleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addModuleModalLabel">新增标准模块</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addModuleForm">
+                    <div class="mb-3">
+                        <label for="moduleType" class="form-label">模块类型</label>
+                        <select class="form-select" id="moduleType" onchange="toggleModuleFields()">
+                            <option value="dictionary">字典模块</option>
+                            <option value="assessment">评分量表模块</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="moduleName" class="form-label">模块名称</label>
+                        <input type="text" class="form-control" id="moduleName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="moduleDescription" class="form-label">模块描述</label>
+                        <textarea class="form-control" id="moduleDescription" rows="3"></textarea>
+                    </div>
+                    
+                    <!-- 字典模块特有字段 -->
+                    <div id="dictionaryFields">
+                        <h6 class="mt-4">字典项</h6>
+                        <div class="alert alert-info">
+                            添加字典项，每个字典项包含序号、键值和类别
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="dictItemsTable">
+                                <thead>
+                                    <tr>
+                                        <th width="10%">序号</th>
+                                        <th width="30%">键(key)</th>
+                                        <th width="30%">值(value)</th>
+                                        <th width="20%">类别</th>
+                                        <th width="10%">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dictItemsBody">
+                                    <tr>
+                                        <td><input type="number" class="form-control form-control-sm" value="1"></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="键"></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="值"></td>
+                                        <td><input type="text" class="form-control form-control-sm" placeholder="类别"></td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="addDictRow()">
+                            <i class="bi bi-plus-circle"></i> 添加字典项
+                        </button>
+                    </div>
+                    
+                    <!-- 评分量表模块特有字段 -->
+                    <div id="assessmentFields" style="display: none;">
+                        <h6 class="mt-4">评分项目</h6>
+                        <div class="alert alert-info">
+                            添加评分项目，每个项目可以包含多个评分选项
+                        </div>
+                        <div id="assessmentItemsContainer">
+                            <div class="card mb-3 assessment-item">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">评分项目 1</h6>
+                                    <button type="button" class="btn btn-sm btn-danger" onclick="removeAssessmentItem(this)">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-2">
+                                        <label class="form-label">项目名称</label>
+                                        <input type="text" class="form-control form-control-sm item-name" placeholder="如：听觉">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label">项目描述</label>
+                                        <input type="text" class="form-control form-control-sm item-description" placeholder="如：听觉功能评估">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label">分组</label>
+                                        <input type="text" class="form-control form-control-sm item-group" placeholder="如：听觉">
+                                    </div>
+                                    <h6 class="mt-3">评分选项</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered options-table">
+                                            <thead>
+                                                <tr>
+                                                    <th width="40%">选项文本</th>
+                                                    <th width="15%">分值</th>
+                                                    <th width="15%">特殊标记</th>
+                                                    <th width="15%">序号</th>
+                                                    <th width="15%">操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="options-body">
+                                                <tr>
+                                                    <td><input type="text" class="form-control form-control-sm" placeholder="选项描述"></td>
+                                                    <td><input type="number" class="form-control form-control-sm" placeholder="分值"></td>
+                                                    <td>
+                                                        <select class="form-select form-select-sm">
+                                                            <option value="">无</option>
+                                                            <option value="mcs">★ MCS</option>
+                                                            <option value="emcs">● EMCS</option>
+                                                        </select>
+                                                    </td>
+                                                    <td><input type="number" class="form-control form-control-sm" value="1"></td>
+                                                    <td>
+                                                        <button type="button" class="btn btn-sm btn-danger" onclick="removeOptionRow(this)">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addOptionRow(this)">
+                                        <i class="bi bi-plus-circle"></i> 添加选项
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="addAssessmentItem()">
+                            <i class="bi bi-plus-circle"></i> 添加评分项目
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveModule()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 查看模块模态框 -->
+<div class="modal fade" id="viewModuleModal" tabindex="-1" aria-labelledby="viewModuleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewModuleModalLabel">查看模块详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="viewModuleContent">
+                <!-- 动态加载内容 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑模块模态框 -->
+<div class="modal fade" id="editModuleModal" tabindex="-1" aria-labelledby="editModuleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editModuleModalLabel">修改标准模块</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editModuleForm">
+                    <input type="hidden" id="editModuleId">
+                    <div class="mb-3">
+                        <label for="editModuleName" class="form-label">模块名称</label>
+                        <input type="text" class="form-control" id="editModuleName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editModuleDescription" class="form-label">模块描述</label>
+                        <textarea class="form-control" id="editModuleDescription" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updateModule()">保存修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 切换模块类型显示不同的字段
+    function toggleModuleFields() {
+        const moduleType = document.getElementById('moduleType').value;
+        if (moduleType === 'dictionary') {
+            document.getElementById('dictionaryFields').style.display = 'block';
+            document.getElementById('assessmentFields').style.display = 'none';
+        } else if (moduleType === 'assessment') {
+            document.getElementById('dictionaryFields').style.display = 'none';
+            document.getElementById('assessmentFields').style.display = 'block';
+        }
+    }
+    
+    // 添加字典行
+    function addDictRow() {
+        const tbody = document.getElementById('dictItemsBody');
+        const rowCount = tbody.rows.length;
+        const newRow = document.createElement('tr');
+        
+        newRow.innerHTML = `
+            <td><input type="number" class="form-control form-control-sm" value="${rowCount + 1}"></td>
+            <td><input type="text" class="form-control form-control-sm" placeholder="键"></td>
+            <td><input type="text" class="form-control form-control-sm" placeholder="值"></td>
+            <td><input type="text" class="form-control form-control-sm" placeholder="类别"></td>
+            <td>
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+        
+        tbody.appendChild(newRow);
+    }
+    
+    // 删除行
+    function removeRow(button) {
+        const row = button.closest('tr');
+        row.parentNode.removeChild(row);
+        
+        // 重新编号
+        const tbody = document.getElementById('dictItemsBody');
+        for (let i = 0; i < tbody.rows.length; i++) {
+            tbody.rows[i].cells[0].querySelector('input').value = i + 1;
+        }
+    }
+    
+    // 添加评分项目
+    function addAssessmentItem() {
+        const container = document.getElementById('assessmentItemsContainer');
+        const itemCount = container.querySelectorAll('.assessment-item').length;
+        
+        const newItem = document.createElement('div');
+        newItem.className = 'card mb-3 assessment-item';
+        
+        newItem.innerHTML = `
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">评分项目 ${itemCount + 1}</h6>
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeAssessmentItem(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <label class="form-label">项目名称</label>
+                    <input type="text" class="form-control form-control-sm item-name" placeholder="如：听觉">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">项目描述</label>
+                    <input type="text" class="form-control form-control-sm item-description" placeholder="如：听觉功能评估">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">分组</label>
+                    <input type="text" class="form-control form-control-sm item-group" placeholder="如：听觉">
+                </div>
+                <h6 class="mt-3">评分选项</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered options-table">
+                        <thead>
+                            <tr>
+                                <th width="40%">选项文本</th>
+                                <th width="15%">分值</th>
+                                <th width="15%">特殊标记</th>
+                                <th width="15%">序号</th>
+                                <th width="15%">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="options-body">
+                            <tr>
+                                <td><input type="text" class="form-control form-control-sm" placeholder="选项描述"></td>
+                                <td><input type="number" class="form-control form-control-sm" placeholder="分值"></td>
+                                <td>
+                                    <select class="form-select form-select-sm">
+                                        <option value="">无</option>
+                                        <option value="mcs">★ MCS</option>
+                                        <option value="emcs">● EMCS</option>
+                                    </select>
+                                </td>
+                                <td><input type="number" class="form-control form-control-sm" value="1"></td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-danger" onclick="removeOptionRow(this)">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addOptionRow(this)">
+                    <i class="bi bi-plus-circle"></i> 添加选项
+                </button>
+            </div>
+        `;
+        
+        container.appendChild(newItem);
+        
+        // 重新编号评分项目
+        updateAssessmentItemNumbers();
+    }
+    
+    // 删除评分项目
+    function removeAssessmentItem(button) {
+        const item = button.closest('.assessment-item');
+        item.parentNode.removeChild(item);
+        
+        // 重新编号评分项目
+        updateAssessmentItemNumbers();
+    }
+    
+    // 更新评分项目编号
+    function updateAssessmentItemNumbers() {
+        const items = document.querySelectorAll('.assessment-item');
+        for (let i = 0; i < items.length; i++) {
+            const header = items[i].querySelector('.card-header h6');
+            header.textContent = `评分项目 ${i + 1}`;
+        }
+    }
+    
+    // 添加选项行
+    function addOptionRow(button) {
+        const optionsBody = button.closest('.card-body').querySelector('.options-body');
+        const rowCount = optionsBody.rows.length;
+        
+        const newRow = document.createElement('tr');
+        newRow.innerHTML = `
+            <td><input type="text" class="form-control form-control-sm" placeholder="选项描述"></td>
+            <td><input type="number" class="form-control form-control-sm" placeholder="分值"></td>
+            <td>
+                <select class="form-select form-select-sm">
+                    <option value="">无</option>
+                    <option value="mcs">★ MCS</option>
+                    <option value="emcs">● EMCS</option>
+                </select>
+            </td>
+            <td><input type="number" class="form-control form-control-sm" value="${rowCount + 1}"></td>
+            <td>
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeOptionRow(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+        
+        optionsBody.appendChild(newRow);
+    }
+    
+    // 删除选项行
+    function removeOptionRow(button) {
+        const row = button.closest('tr');
+        const optionsBody = row.closest('tbody');
+        row.parentNode.removeChild(row);
+        
+        // 重新编号
+        for (let i = 0; i < optionsBody.rows.length; i++) {
+            optionsBody.rows[i].cells[3].querySelector('input').value = i + 1;
+        }
+    }
+    
+    // 保存模块
+    function saveModule() {
+        const moduleType = document.getElementById('moduleType').value;
+        const name = document.getElementById('moduleName').value;
+        const description = document.getElementById('moduleDescription').value;
+        
+        if (!name) {
+            alert('请输入模块名称');
+            return;
+        }
+        
+        // 构建提交数据
+        const moduleData = {
+            name: name,
+            description: description,
+            module_type: moduleType,
+            fields: []
+        };
+        
+        // 根据模块类型收集不同的字段数据
+        if (moduleType === 'dictionary') {
+            const rows = document.getElementById('dictItemsBody').rows;
+            for (let i = 0; i < rows.length; i++) {
+                const orderInput = rows[i].cells[0].querySelector('input');
+                const keyInput = rows[i].cells[1].querySelector('input');
+                const valueInput = rows[i].cells[2].querySelector('input');
+                const categoryInput = rows[i].cells[3].querySelector('input');
+                
+                if (keyInput.value && valueInput.value) {
+                    moduleData.fields.push({
+                        name: keyInput.value,
+                        field_type: 'dictionary_item',
+                        description: valueInput.value,
+                        order: parseInt(orderInput.value) || (i + 1),
+                        group: categoryInput.value || '',
+                        options: JSON.stringify([{
+                            key: keyInput.value,
+                            value: valueInput.value,
+                            category: categoryInput.value || ''
+                        }])
+                    });
+                }
+            }
+        } else if (moduleType === 'assessment') {
+            const items = document.querySelectorAll('.assessment-item');
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                const nameInput = item.querySelector('.item-name');
+                const descInput = item.querySelector('.item-description');
+                const groupInput = item.querySelector('.item-group');
+                
+                if (nameInput.value) {
+                    const optionsRows = item.querySelectorAll('.options-body tr');
+                    const options = [];
+                    
+                    for (let j = 0; j < optionsRows.length; j++) {
+                        const row = optionsRows[j];
+                        const textInput = row.cells[0].querySelector('input');
+                        const scoreInput = row.cells[1].querySelector('input');
+                        const markSelect = row.cells[2].querySelector('select');
+                        const orderInput = row.cells[3].querySelector('input');
+                        
+                        if (textInput.value) {
+                            const option = {
+                                label: textInput.value,
+                                value: orderInput.value,
+                                score: parseInt(scoreInput.value) || 0
+                            };
+                            
+                            if (markSelect.value === 'mcs') {
+                                option.is_mcs = true;
+                            } else if (markSelect.value === 'emcs') {
+                                option.is_emcs = true;
+                            }
+                            
+                            options.push(option);
+                        }
+                    }
+                    
+                    moduleData.fields.push({
+                        name: nameInput.value,
+                        field_type: 'radio',
+                        description: descInput.value || '',
+                        options: JSON.stringify(options),
+                        required: true,
+                        order: i + 1,
+                        group: groupInput.value || nameInput.value
+                    });
+                }
+            }
+        }
+        
+        // 发送创建请求
+        fetch('/admin/standard_module/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify(moduleData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('模块创建成功');
+                // 关闭模态框并刷新页面
+                bootstrap.Modal.getInstance(document.getElementById('addModuleModal')).hide();
+                window.location.reload();
+            } else {
+                alert(data.message || '创建失败，请稍后再试');
+            }
+        })
+        .catch(error => {
+            console.error('创建模块失败:', error);
+            alert('创建模块失败，请稍后再试');
+        });
+    }
+    
+    // 查看模块
+    function viewModule(moduleId) {
+        // 意识障碍评分表特殊处理
+        if (moduleId === '4') {
+            viewGCSScoreModule();
+            return;
+        }
+        
+        // CRS-R意识恢复量表特殊处理
+        if (moduleId === '5') {
+            viewCRSRModule();
+            return;
+        }
+        
+        // 从API获取模块详情
+        fetch(`/admin/standard_module/${moduleId}`)
+            .then(response => response.json())
+            .then(data => {
+                // 构建详情HTML
+                let html = `
+                    <div class="mb-3">
+                        <h6>基本信息</h6>
+                        <table class="table table-bordered">
+                            <tr>
+                                <th width="20%">模块ID</th>
+                                <td>${data.id}</td>
+                            </tr>
+                            <tr>
+                                <th>模块名称</th>
+                                <td>${data.name}</td>
+                            </tr>
+                            <tr>
+                                <th>模块描述</th>
+                                <td>${data.description || ''}</td>
+                            </tr>
+                            <tr>
+                                <th>模块类型</th>
+                                <td>${getModuleTypeName(data.module_type)}</td>
+                            </tr>
+                            <tr>
+                                <th>创建时间</th>
+                                <td>${data.created_at}</td>
+                            </tr>
+                        </table>
+                    </div>
+                `;
+                
+                // 如果是字典模块，以表格形式显示
+                if (data.module_type === 'dictionary' && data.fields && data.fields.length > 0) {
+                    html += `
+                        <div>
+                            <h6>字典项列表</h6>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>序号</th>
+                                            <th>键(Key)</th>
+                                            <th>值(Value)</th>
+                                            <th>类别</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                    `;
+                    
+                    data.fields.forEach(field => {
+                        let options = [];
+                        try {
+                            options = field.options;
+                        } catch (e) {
+                            console.error('解析选项失败:', e);
+                        }
+                        
+                        if (options && options.length > 0) {
+                            const item = options[0];
+                            html += `
+                                <tr>
+                                    <td>${field.order || ''}</td>
+                                    <td>${item.key || field.name}</td>
+                                    <td>${item.value || field.description}</td>
+                                    <td>${item.category || field.group || ''}</td>
+                                </tr>
+                            `;
+                        }
+                    });
+                    
+                    html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+                // 如果是评分量表模块，以分组形式显示
+                else if (data.module_type === 'assessment' && data.fields && data.fields.length > 0) {
+                    // 按分组整理字段
+                    const groups = {};
+                    data.fields.forEach(field => {
+                        const group = field.group || '默认分组';
+                        if (!groups[group]) {
+                            groups[group] = [];
+                        }
+                        groups[group].push(field);
+                    });
+                    
+                    html += `<div><h6>评分项目</h6>`;
+                    
+                    // 遍历每个分组
+                    for (const [groupName, fields] of Object.entries(groups)) {
+                        html += `
+                            <div class="card mb-3">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">${groupName}</h6>
+                                </div>
+                                <div class="card-body">
+                        `;
+                        
+                        // 遍历分组内的每个字段
+                        fields.forEach(field => {
+                            html += `
+                                <div class="mb-3">
+                                    <h6>${field.name}</h6>
+                                    <p class="text-muted">${field.description || ''}</p>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>选项文本</th>
+                                                    <th>分值</th>
+                                                    <th>特殊标记</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                            `;
+                            
+                            let options = [];
+                            try {
+                                options = field.options;
+                            } catch (e) {
+                                console.error('解析选项失败:', e);
+                            }
+                            
+                            if (options && options.length > 0) {
+                                options.forEach(option => {
+                                    let mark = '';
+                                    if (option.is_mcs) {
+                                        mark = '<span class="text-primary">★ MCS</span>';
+                                    } else if (option.is_emcs) {
+                                        mark = '<span class="text-success">● EMCS</span>';
+                                    }
+                                    
+                                    html += `
+                                        <tr>
+                                            <td>${option.label}</td>
+                                            <td>${option.score !== undefined ? option.score : ''}</td>
+                                            <td>${mark}</td>
+                                        </tr>
+                                    `;
+                                });
+                            }
+                            
+                            html += `
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        
+                        html += `
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    html += `</div>`;
+                }
+                // 如果有字段但不是特殊类型，显示普通字段列表
+                else if (data.fields && data.fields.length > 0) {
+                    html += `
+                        <div>
+                            <h6>字段列表</h6>
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>字段名称</th>
+                                        <th>字段类型</th>
+                                        <th>描述</th>
+                                        <th>是否必填</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    data.fields.forEach(field => {
+                        html += `
+                            <tr>
+                                <td>${field.name}</td>
+                                <td>${getFieldTypeName(field.field_type)}</td>
+                                <td>${field.description || ''}</td>
+                                <td>${field.required ? '是' : '否'}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    html += `<div class="alert alert-info">该模块暂无字段定义</div>`;
+                }
+                
+                // 显示详情
+                document.getElementById('viewModuleContent').innerHTML = html;
+                document.getElementById('viewModuleModalLabel').textContent = '查看模块详情';
+                new bootstrap.Modal(document.getElementById('viewModuleModal')).show();
+            })
+            .catch(error => {
+                console.error('获取模块详情失败:', error);
+                alert('获取模块详情失败，请稍后再试');
+            });
+    }
+    
+    // 获取模块类型名称
+    function getModuleTypeName(type) {
+        const types = {
+            'form': '表单',
+            'questionnaire': '问卷',
+            'assessment': '评分量表',
+            'dictionary': '字典'
+        };
+        return types[type] || type;
+    }
+    
+    // 获取字段类型名称
+    function getFieldTypeName(type) {
+        const types = {
+            'text': '文本',
+            'number': '数字',
+            'date': '日期',
+            'select': '下拉选择',
+            'radio': '单选',
+            'checkbox': '多选',
+            'dictionary_item': '字典项'
+        };
+        return types[type] || type;
+    }
+    
+    // 查看CRS-R意识恢复量表
+    function viewCRSRModule() {
+        // 显示加载中
+        document.getElementById('viewModuleContent').innerHTML = '<div class="text-center"><div class="spinner-border" role="status"><span class="visually-hidden">加载中...</span></div></div>';
+        document.getElementById('viewModuleModalLabel').textContent = '意识恢复量表修改版(CRS-R)';
+        
+        // 显示模态框
+        const modal = new bootstrap.Modal(document.getElementById('viewModuleModal'));
+        modal.show();
+        
+        // 构建CRS-R量表HTML
+        let html = `
+            <div class="mb-3">
+                <h5 class="text-center">意识恢复量表修改版（CRS-R）</h5>
+                <p class="text-muted text-center">用于评估植物状态和微意识状态患者的行为表现</p>
+            </div>
+            
+            <div class="mb-3">
+                <div class="row mb-2">
+                    <div class="col">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="patientName" placeholder="患者姓名">
+                            <label for="patientName">患者姓名</label>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="patientId" placeholder="患者ID">
+                            <label for="patientId">患者ID</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 10%">项目</th>
+                            <th style="width: 45%">检查内容</th>
+                            <th style="width: 10%">评分</th>
+                            <th style="width: 10%">首次评估</th>
+                            <th style="width: 10%">二次评估</th>
+                            <th style="width: 10%">三次评估</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 听觉 -->
+                        <tr>
+                            <td rowspan="6" class="align-middle">听觉</td>
+                            <td>对指令有稳定的反应★</td>
+                            <td class="text-center">4</td>
+                            <td><input type="radio" class="form-check-input" name="hearing-1" value="4"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-2" value="4"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-3" value="4"></td>
+                        </tr>
+                        <tr>
+                            <td>可重复执行指令★</td>
+                            <td class="text-center">3</td>
+                            <td><input type="radio" class="form-check-input" name="hearing-1" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-2" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-3" value="3"></td>
+                        </tr>
+                        <tr>
+                            <td>声音定位:转头/注视</td>
+                            <td class="text-center">2</td>
+                            <td><input type="radio" class="form-check-input" name="hearing-1" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-2" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-3" value="2"></td>
+                        </tr>
+                        <tr>
+                            <td>对声音有瞬眼反应(惊吓反应)</td>
+                            <td class="text-center">1</td>
+                            <td><input type="radio" class="form-check-input" name="hearing-1" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-2" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-3" value="1"></td>
+                        </tr>
+                        <tr>
+                            <td>无</td>
+                            <td class="text-center">0</td>
+                            <td><input type="radio" class="form-check-input" name="hearing-1" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-2" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="hearing-3" value="0"></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="5" class="text-end">听觉得分：<span id="hearing-score">0</span></td>
+                        </tr>
+                        
+                        <!-- 视觉 -->
+                        <tr>
+                            <td rowspan="7" class="align-middle">视觉</td>
+                            <td>识别物体★</td>
+                            <td class="text-center">5</td>
+                            <td><input type="radio" class="form-check-input" name="visual-1" value="5"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-2" value="5"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-3" value="5"></td>
+                        </tr>
+                        <tr>
+                            <td>物体定位:伸手寻物★</td>
+                            <td class="text-center">4</td>
+                            <td><input type="radio" class="form-check-input" name="visual-1" value="4"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-2" value="4"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-3" value="4"></td>
+                        </tr>
+                        <tr>
+                            <td>眼球追踪★</td>
+                            <td class="text-center">3</td>
+                            <td><input type="radio" class="form-check-input" name="visual-1" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-2" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-3" value="3"></td>
+                        </tr>
+                        <tr>
+                            <td>视觉对象定位:注视(>2秒) ★</td>
+                            <td class="text-center">2</td>
+                            <td><input type="radio" class="form-check-input" name="visual-1" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-2" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-3" value="2"></td>
+                        </tr>
+                        <tr>
+                            <td>对威胁有瞬眼反应(惊吓反应)</td>
+                            <td class="text-center">1</td>
+                            <td><input type="radio" class="form-check-input" name="visual-1" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-2" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-3" value="1"></td>
+                        </tr>
+                        <tr>
+                            <td>无</td>
+                            <td class="text-center">0</td>
+                            <td><input type="radio" class="form-check-input" name="visual-1" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-2" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="visual-3" value="0"></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="5" class="text-end">视觉得分：<span id="visual-score">0</span></td>
+                        </tr>
+                        
+                        <!-- 运动 -->
+                        <tr>
+                            <td rowspan="8" class="align-middle">运动</td>
+                            <td>功能性物体运用●</td>
+                            <td class="text-center">6</td>
+                            <td><input type="radio" class="form-check-input" name="motor-1" value="6"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-2" value="6"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-3" value="6"></td>
+                        </tr>
+                        <tr>
+                            <td>自主性运动反应★</td>
+                            <td class="text-center">5</td>
+                            <td><input type="radio" class="form-check-input" name="motor-1" value="5"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-2" value="5"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-3" value="5"></td>
+                        </tr>
+                        <tr>
+                            <td>能操弄物体★</td>
+                            <td class="text-center">4</td>
+                            <td><input type="radio" class="form-check-input" name="motor-1" value="4"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-2" value="4"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-3" value="4"></td>
+                        </tr>
+                        <tr>
+                            <td>疼痛定位★</td>
+                            <td class="text-center">3</td>
+                            <td><input type="radio" class="form-check-input" name="motor-1" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-2" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-3" value="3"></td>
+                        </tr>
+                        <tr>
+                            <td>疼痛致肢体回缩</td>
+                            <td class="text-center">2</td>
+                            <td><input type="radio" class="form-check-input" name="motor-1" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-2" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-3" value="2"></td>
+                        </tr>
+                        <tr>
+                            <td>疼痛致异常姿势(过屈/过伸)</td>
+                            <td class="text-center">1</td>
+                            <td><input type="radio" class="form-check-input" name="motor-1" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-2" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-3" value="1"></td>
+                        </tr>
+                        <tr>
+                            <td>疼痛刺激无反应</td>
+                            <td class="text-center">0</td>
+                            <td><input type="radio" class="form-check-input" name="motor-1" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-2" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="motor-3" value="0"></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="5" class="text-end">运动得分：<span id="motor-score">0</span></td>
+                        </tr>
+                        
+                        <!-- 言语 -->
+                        <tr>
+                            <td rowspan="5" class="align-middle">言语</td>
+                            <td>可理解的言语表达★</td>
+                            <td class="text-center">3</td>
+                            <td><input type="radio" class="form-check-input" name="verbal-1" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="verbal-2" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="verbal-3" value="3"></td>
+                        </tr>
+                        <tr>
+                            <td>发声/发声动作</td>
+                            <td class="text-center">2</td>
+                            <td><input type="radio" class="form-check-input" name="verbal-1" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="verbal-2" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="verbal-3" value="2"></td>
+                        </tr>
+                        <tr>
+                            <td>反射性发声运动</td>
+                            <td class="text-center">1</td>
+                            <td><input type="radio" class="form-check-input" name="verbal-1" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="verbal-2" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="verbal-3" value="1"></td>
+                        </tr>
+                        <tr>
+                            <td>无</td>
+                            <td class="text-center">0</td>
+                            <td><input type="radio" class="form-check-input" name="verbal-1" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="verbal-2" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="verbal-3" value="0"></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="5" class="text-end">言语得分：<span id="verbal-score">0</span></td>
+                        </tr>
+                        
+                        <!-- 交流 -->
+                        <tr>
+                            <td rowspan="4" class="align-middle">交流</td>
+                            <td>交流完全准确 ●</td>
+                            <td class="text-center">2</td>
+                            <td><input type="radio" class="form-check-input" name="comm-1" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="comm-2" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="comm-3" value="2"></td>
+                        </tr>
+                        <tr>
+                            <td>交流不完全准确 ★</td>
+                            <td class="text-center">1</td>
+                            <td><input type="radio" class="form-check-input" name="comm-1" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="comm-2" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="comm-3" value="1"></td>
+                        </tr>
+                        <tr>
+                            <td>无</td>
+                            <td class="text-center">0</td>
+                            <td><input type="radio" class="form-check-input" name="comm-1" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="comm-2" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="comm-3" value="0"></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="5" class="text-end">交流得分：<span id="comm-score">0</span></td>
+                        </tr>
+                        
+                        <!-- 唤醒度 -->
+                        <tr>
+                            <td rowspan="5" class="align-middle">唤醒度</td>
+                            <td>能注意</td>
+                            <td class="text-center">3</td>
+                            <td><input type="radio" class="form-check-input" name="arousal-1" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="arousal-2" value="3"></td>
+                            <td><input type="radio" class="form-check-input" name="arousal-3" value="3"></td>
+                        </tr>
+                        <tr>
+                            <td>能睁眼</td>
+                            <td class="text-center">2</td>
+                            <td><input type="radio" class="form-check-input" name="arousal-1" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="arousal-2" value="2"></td>
+                            <td><input type="radio" class="form-check-input" name="arousal-3" value="2"></td>
+                        </tr>
+                        <tr>
+                            <td>刺激下睁眼</td>
+                            <td class="text-center">1</td>
+                            <td><input type="radio" class="form-check-input" name="arousal-1" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="arousal-2" value="1"></td>
+                            <td><input type="radio" class="form-check-input" name="arousal-3" value="1"></td>
+                        </tr>
+                        <tr>
+                            <td>无</td>
+                            <td class="text-center">0</td>
+                            <td><input type="radio" class="form-check-input" name="arousal-1" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="arousal-2" value="0"></td>
+                            <td><input type="radio" class="form-check-input" name="arousal-3" value="0"></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="5" class="text-end">唤醒度得分：<span id="arousal-score">0</span></td>
+                        </tr>
+                        
+                        <!-- 合计 -->
+                        <tr class="table-primary">
+                            <td colspan="5" class="text-end fw-bold">合计得分：</td>
+                            <td class="fw-bold text-center"><span id="total-score">0</span>/23</td>
+                        </tr>
+                        
+                        <!-- 评估时间和评估人 -->
+                        <tr>
+                            <td colspan="2" class="text-center">评估时间</td>
+                            <td colspan="1"><input type="date" class="form-control form-control-sm"></td>
+                            <td colspan="1"><input type="date" class="form-control form-control-sm"></td>
+                            <td colspan="1"><input type="date" class="form-control form-control-sm"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="text-center">评估人</td>
+                            <td colspan="1"><input type="text" class="form-control form-control-sm"></td>
+                            <td colspan="1"><input type="text" class="form-control form-control-sm"></td>
+                            <td colspan="1"><input type="text" class="form-control form-control-sm"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="mt-3">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><span class="fw-bold">★</span> 最小意识状态 MCS</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><span class="fw-bold">●</span> 脱离最小意识状态 MCS</p>
+                    </div>
+                </div>
+                <div class="alert alert-info">
+                    <p class="mb-0"><strong>评分说明：</strong></p>
+                    <ul class="mb-0">
+                        <li>总分范围：0-23分</li>
+                        <li>植物状态(VS)：无★项目表现</li>
+                        <li>最小意识状态(MCS)：至少有一项★表现</li>
+                        <li>脱离最小意识状态(EMCS)：至少有一项●表现</li>
+                    </ul>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <button class="btn btn-secondary" onclick="resetCRSRForm()">重置表单</button>
+                    <button class="btn btn-primary" onclick="saveCRSRForm()">保存评估</button>
+                </div>
+            </div>
+        `;
+        
+        // 显示CRS-R量表
+        document.getElementById('viewModuleContent').innerHTML = html;
+        
+        // 添加评分事件监听
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', calculateCRSRScores);
+        });
+        
+        // 设置模态框大小
+        document.querySelector('.modal-dialog').classList.add('modal-xl');
+        
+        // 初始化日期
+        const today = new Date().toISOString().split('T')[0];
+        document.querySelectorAll('input[type="date"]').forEach(dateInput => {
+            dateInput.value = today;
+        });
+    }
+    
+    // 计算CRS-R各项得分和总分
+    function calculateCRSRScores() {
+        const categories = ['hearing', 'visual', 'motor', 'verbal', 'comm', 'arousal'];
+        const columns = ['1', '2', '3'];
+        let totalScores = [0, 0, 0];
+        
+        // 计算每个类别每列的得分
+        categories.forEach(category => {
+            columns.forEach((col, colIndex) => {
+                const checkedRadio = document.querySelector(`input[name="${category}-${col}"]:checked`);
+                if (checkedRadio) {
+                    const score = parseInt(checkedRadio.value);
+                    document.getElementById(`${category}-score`).textContent = score;
+                    totalScores[colIndex] += score;
+                }
+            });
+        });
+        
+        // 更新总分（使用第一列的总分）
+        document.getElementById('total-score').textContent = totalScores[0];
+    }
+    
+    // 重置CRS-R表单
+    function resetCRSRForm() {
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.checked = false;
+        });
+        
+        document.querySelectorAll('[id$="-score"]').forEach(span => {
+            span.textContent = '0';
+        });
+        
+        document.getElementById('patientName').value = '';
+        document.getElementById('patientId').value = '';
+    }
+    
+    // 保存CRS-R表单
+    function saveCRSRForm() {
+        const patientName = document.getElementById('patientName').value;
+        const patientId = document.getElementById('patientId').value;
+        
+        if (!patientName || !patientId) {
+            alert('请输入患者姓名和ID');
+            return;
+        }
+        
+        // 收集评分数据
+        const scores = {};
+        const categories = ['hearing', 'visual', 'motor', 'verbal', 'comm', 'arousal'];
+        const columns = ['1', '2', '3'];
+        
+        categories.forEach(category => {
+            scores[category] = {};
+            columns.forEach(col => {
+                const checkedRadio = document.querySelector(`input[name="${category}-${col}"]:checked`);
+                scores[category][col] = checkedRadio ? parseInt(checkedRadio.value) : null;
+            });
+        });
+        
+        // 收集评估时间和评估人
+        const assessmentDates = [];
+        document.querySelectorAll('input[type="date"]').forEach(dateInput => {
+            assessmentDates.push(dateInput.value);
+        });
+        
+        const assessors = [];
+        document.querySelectorAll('tr:last-child input[type="text"]').forEach(textInput => {
+            assessors.push(textInput.value);
+        });
+        
+        // 构建提交数据
+        const formData = {
+            patientName,
+            patientId,
+            scores,
+            assessmentDates,
+            assessors,
+            totalScore: document.getElementById('total-score').textContent
+        };
+        
+        console.log('保存CRS-R评估表:', formData);
+        alert('评估表保存成功！');
+    }
+    
+    // 查看意识障碍评分表(GCS)
+    function viewGCSScoreModule() {
+        // GCS评分表模块数据
+        const gcsModule = {
+            id: 4,
+            name: '意识障碍评分表',
+            description: '格拉斯哥昏迷量表(GCS)评分标准，用于评估患者意识状态',
+            fields: [
+                { 
+                    name: '睁眼反应(E)',
+                    type: '选择题',
+                    options: [
+                        { value: 4, label: '自主睁眼' },
+                        { value: 3, label: '呼唤睁眼' },
+                        { value: 2, label: '疼痛刺激睁眼' },
+                        { value: 1, label: '无睁眼反应' }
+                    ]
+                },
+                { 
+                    name: '语言反应(V)',
+                    type: '选择题',
+                    options: [
+                        { value: 5, label: '定向力正常' },
+                        { value: 4, label: '言语混乱' },
+                        { value: 3, label: '词不达意' },
+                        { value: 2, label: '发出含糊不清的声音' },
+                        { value: 1, label: '无语言反应' }
+                    ]
+                },
+                { 
+                    name: '运动反应(M)',
+                    type: '选择题',
+                    options: [
+                        { value: 6, label: '遵嘱运动' },
+                        { value: 5, label: '能定位疼痛刺激' },
+                        { value: 4, label: '对疼痛刺激有退缩反应' },
+                        { value: 3, label: '对疼痛刺激有屈曲反应' },
+                        { value: 2, label: '对疼痛刺激有伸性反应' },
+                        { value: 1, label: '对疼痛刺激无反应' }
+                    ]
+                }
+            ]
+        };
+        
+        // 构建评分表HTML
+        let html = `
+            <div class="mb-3">
+                <h6>基本信息</h6>
+                <table class="table table-bordered">
+                    <tr>
+                        <th width="20%">模块ID</th>
+                        <td>${gcsModule.id}</td>
+                    </tr>
+                    <tr>
+                        <th>模块名称</th>
+                        <td>${gcsModule.name}</td>
+                    </tr>
+                    <tr>
+                        <th>模块描述</th>
+                        <td>${gcsModule.description}</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="mb-4">
+                <h6>评分表</h6>
+                <form id="gcsScoreForm">
+        `;
+        
+        // 添加各项评分选项
+        gcsModule.fields.forEach((field, index) => {
+            html += `
+                <div class="mb-3">
+                    <label class="form-label"><strong>${field.name}</strong></label>
+                    <div class="list-group">
+            `;
+            
+            field.options.forEach(option => {
+                html += `
+                    <div class="list-group-item">
+                        <div class="form-check">
+                            <input class="form-check-input gcs-option" type="radio" name="gcs-${index}" 
+                                id="gcs-${index}-${option.value}" value="${option.value}" 
+                                data-field="${index}">
+                            <label class="form-check-label" for="gcs-${index}-${option.value}">
+                                ${option.label} (${option.value}分)
+                            </label>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                    </div>
+                </div>
+            `;
+        });
+        
+        // 添加总分显示区域
+        html += `
+                </form>
+                <div class="alert alert-info mt-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>GCS总分：</strong> <span id="gcsTotal">0</span> / 15
+                        </div>
+                        <button class="btn btn-primary" onclick="resetGCSScore()">重置</button>
+                    </div>
+                    <div class="mt-2" id="gcsInterpretation"></div>
+                </div>
+            </div>
+            
+            <div>
+                <h6>评分说明</h6>
+                <ul>
+                    <li>总分范围：3-15分</li>
+                    <li>13-15分：轻度意识障碍</li>
+                    <li>9-12分：中度意识障碍</li>
+                    <li>3-8分：重度意识障碍</li>
+                </ul>
+            </div>
+        `;
+        
+        // 显示评分表
+        document.getElementById('viewModuleContent').innerHTML = html;
+        document.getElementById('viewModuleModalLabel').textContent = '意识障碍评分表(GCS)';
+        
+        // 显示模态框
+        new bootstrap.Modal(document.getElementById('viewModuleModal')).show();
+        
+        // 添加评分事件监听
+        document.querySelectorAll('.gcs-option').forEach(radio => {
+            radio.addEventListener('change', calculateGCSScore);
+        });
+    }
+    
+    // 计算GCS总分
+    function calculateGCSScore() {
+        let total = 0;
+        let selected = [false, false, false];
+        
+        document.querySelectorAll('.gcs-option:checked').forEach(radio => {
+            total += parseInt(radio.value);
+            selected[parseInt(radio.dataset.field)] = true;
+        });
+        
+        // 更新总分
+        document.getElementById('gcsTotal').textContent = total;
+        
+        // 更新解释
+        let interpretation = '';
+        if (selected[0] && selected[1] && selected[2]) {
+            if (total >= 13) {
+                interpretation = '<strong class="text-success">轻度意识障碍</strong>';
+            } else if (total >= 9) {
+                interpretation = '<strong class="text-warning">中度意识障碍</strong>';
+            } else {
+                interpretation = '<strong class="text-danger">重度意识障碍</strong>';
+            }
+        } else {
+            interpretation = '请完成所有评分项目';
+        }
+        
+        document.getElementById('gcsInterpretation').innerHTML = interpretation;
+    }
+    
+    // 重置GCS评分
+    function resetGCSScore() {
+        document.querySelectorAll('.gcs-option:checked').forEach(radio => {
+            radio.checked = false;
+        });
+        document.getElementById('gcsTotal').textContent = '0';
+        document.getElementById('gcsInterpretation').innerHTML = '';
+    }
+    
+    // 编辑模块
+    function editModule(moduleId) {
+        // 从API获取模块详情
+        fetch(`/admin/standard_module/${moduleId}`)
+            .then(response => response.json())
+            .then(data => {
+                // 填充表单
+                document.getElementById('editModuleId').value = data.id;
+                document.getElementById('editModuleName').value = data.name;
+                document.getElementById('editModuleDescription').value = data.description || '';
+                
+                // 存储字段数据，用于后续提交
+                window.currentModuleFields = data.fields || [];
+                
+                // 显示模态框
+                new bootstrap.Modal(document.getElementById('editModuleModal')).show();
+            })
+            .catch(error => {
+                console.error('获取模块详情失败:', error);
+                alert('获取模块详情失败，请稍后再试');
+            });
+    }
+    
+    // 删除模块
+    function deleteModule(moduleId) {
+        if (confirm('确定要删除此模块吗？此操作不可恢复。')) {
+            // 发送删除请求
+            fetch(`/admin/standard_module/delete/${moduleId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('模块已删除');
+                    // 刷新页面
+                    window.location.reload();
+                } else {
+                    alert(data.message || '删除失败，请稍后再试');
+                }
+            })
+            .catch(error => {
+                console.error('删除模块失败:', error);
+                alert('删除模块失败，请稍后再试');
+            });
+        }
+    }
+    
+    // 更新模块
+    function updateModule() {
+        const id = document.getElementById('editModuleId').value;
+        const name = document.getElementById('editModuleName').value;
+        const description = document.getElementById('editModuleDescription').value;
+        
+        if (!name) {
+            alert('请输入模块名称');
+            return;
+        }
+        
+        // 构建提交数据
+        const moduleData = {
+            name: name,
+            description: description,
+            fields: window.currentModuleFields || []
+        };
+        
+        // 发送更新请求
+        fetch(`/admin/standard_module/update/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify(moduleData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('模块更新成功');
+                // 关闭模态框并刷新页面
+                bootstrap.Modal.getInstance(document.getElementById('editModuleModal')).hide();
+                window.location.reload();
+            } else {
+                alert(data.message || '更新失败，请稍后再试');
+            }
+        })
+        .catch(error => {
+            console.error('更新模块失败:', error);
+            alert('更新模块失败，请稍后再试');
+        });
+    }
+    
+    // 初始化页面
+    document.addEventListener('DOMContentLoaded', function() {
+        // 初始化模块类型切换
+        toggleModuleFields();
+        
+        // 重置模态框
+        document.getElementById('addModuleModal').addEventListener('hidden.bs.modal', function() {
+            document.getElementById('addModuleForm').reset();
+            document.getElementById('moduleType').value = 'dictionary';
+            toggleModuleFields();
+            
+            // 重置字典项
+            const dictItemsBody = document.getElementById('dictItemsBody');
+            while (dictItemsBody.rows.length > 1) {
+                dictItemsBody.deleteRow(dictItemsBody.rows.length - 1);
+            }
+            
+            // 重置评分项目
+            const assessmentItemsContainer = document.getElementById('assessmentItemsContainer');
+            const items = assessmentItemsContainer.querySelectorAll('.assessment-item');
+            for (let i = 1; i < items.length; i++) {
+                assessmentItemsContainer.removeChild(items[i]);
+            }
+            
+            // 重置第一个评分项目的选项
+            const firstOptionsBody = assessmentItemsContainer.querySelector('.options-body');
+            while (firstOptionsBody.rows.length > 1) {
+                firstOptionsBody.deleteRow(firstOptionsBody.rows.length - 1);
+            }
+            
+            // 清空所有输入框
+            const inputs = assessmentItemsContainer.querySelectorAll('input');
+            inputs.forEach(input => {
+                if (input.type === 'number' && input.closest('td') && input.closest('td').cellIndex === 3) {
+                    input.value = '1';  // 保留序号为1
+                } else {
+                    input.value = '';
+                }
+            });
+            
+            // 重置所有选择框
+            const selects = assessmentItemsContainer.querySelectorAll('select');
+            selects.forEach(select => {
+                select.selectedIndex = 0;
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,2291 @@
+{% extends "clinical_base.html" %}
+
+{% set use_full_width = False %}
+
+{% block title %}分析工具 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block extra_css %}
+<style>
+/* 分析工具页面特定样式 - 修复布局以适应col-md-8布局 */
+.analysis-container {
+    /* 移除grid布局，使用默认的块级布局 */
+    margin-bottom: 20px;
+}
+
+/* 工具内容区 */
+.tool-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    /* 确保内容区域不会超出col-md-8的宽度 */
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+/* 结果预览区 */
+.result-area {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* 工具面板 */
+.tool-panel {
+    display: none;
+    /* 确保工具面板不会超出容器宽度 */
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.tool-panel.active {
+    display: block;
+}
+
+/* 工具项目样式 */
+.tool-item {
+    padding: 10px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tool-item:hover {
+    background-color: #f0f7ff;
+}
+
+.tool-item.active {
+    background-color: #e3f2fd;
+    color: #0d6efd;
+    font-weight: 500;
+}
+
+/* 数据集隐私级别样式 */
+select option[data-privacy="public"] {
+    background-color: #e8f5e9;
+}
+
+select option[data-privacy="team"] {
+    background-color: #e1f5fe;
+}
+
+select option[data-privacy="restricted"] {
+    background-color: #fff8e1;
+}
+
+select option[data-privacy="private"] {
+    background-color: #f8d7da;
+}
+
+/* 隐私级别标签 */
+.privacy-badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    margin-left: 5px;
+}
+
+.privacy-public {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+}
+
+.privacy-team {
+    background-color: #e1f5fe;
+    color: #0277bd;
+}
+
+.privacy-restricted {
+    background-color: #fff8e1;
+    color: #ff8f00;
+}
+
+.privacy-private {
+    background-color: #f8d7da;
+    color: #c62828;
+}
+
+/* 隐私级别徽章横排样式 */
+.privacy-badges-container {
+    margin-left: 8px;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+}
+
+.privacy-badge-item {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.7rem;
+    font-weight: normal;
+    white-space: nowrap;
+    margin-bottom: 0;
+}
+
+.privacy-badge-item i {
+    margin-right: 2px;
+    font-size: 0.7rem;
+}
+
+/* 在较小屏幕上减小徽章的大小 */
+@media (max-width: 576px) {
+    .privacy-badge-item {
+        font-size: 0.65rem;
+        padding: 0.1rem 0.3rem;
+    }
+}
+
+/* 表单和表单控件样式 */
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+}
+
+/* 标签页样式增强 */
+.nav-tabs {
+    border-bottom: 2px solid #e9ecef;
+    margin-bottom: 20px;
+}
+
+.nav-tabs .nav-link {
+    border: none;
+    color: #6c757d;
+    padding: 12px 20px;
+    font-weight: 500;
+    border-radius: 8px 8px 0 0;
+    margin-right: 5px;
+    transition: all 0.3s ease;
+}
+
+.nav-tabs .nav-link:hover {
+    background-color: #f8f9fa;
+    color: #0d6efd;
+}
+
+.nav-tabs .nav-link.active {
+    background-color: #0d6efd;
+    color: white;
+    border-bottom: 2px solid #0d6efd;
+}
+
+.tab-content {
+    min-height: 400px;
+}
+
+/* 报告样式 */
+.analysis-report {
+    padding: 20px;
+}
+
+.report-section {
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.report-section:last-child {
+    border-bottom: none;
+}
+
+.report-section h6 {
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.variable-summary {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 6px;
+    border-left: 4px solid #0d6efd;
+}
+
+/* 图表容器样式 */
+.charts-container {
+    padding: 20px;
+}
+
+.chart-item {
+    background-color: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+}
+
+.chart-container {
+    background-color: white;
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid #e9ecef;
+}
+
+.chart-wrapper {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    margin: 10px 0;
+}
+
+.chart-wrapper canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+/* 回归分析图表特定样式 */
+.regression-charts {
+    padding: 20px 0;
+}
+
+.regression-charts .chart-container h6 {
+    margin-bottom: 15px;
+    font-weight: 600;
+    color: #0d6efd;
+}
+
+.dataset-select-options {
+    margin-bottom: 10px;
+}
+
+.variables-container {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.variable-category {
+    font-weight: 500;
+    margin: 5px 0;
+}
+
+.variable-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.option-selectors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+/* 结果预览区样式 */
+.result-preview {
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.result-placeholder {
+    text-align: center;
+    color: #aaa;
+}
+
+.result-placeholder i {
+    font-size: 40px;
+    margin-bottom: 10px;
+    display: block;
+}
+
+/* 导出选项样式 */
+.export-format-options,
+.export-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 5px;
+}
+
+/* 响应式布局 */
+@media (max-width: 1200px) {
+    .analysis-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 992px) {
+    .analysis-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .result-area {
+        margin-top: 20px;
+    }
+}
+
+/* 修复顶部导航样式 */
+.top-navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    padding: 10px 15px;
+}
+
+.top-nav-left {
+    display: flex;
+    align-items: center;
+}
+
+.top-nav-right {
+    display: flex;
+    gap: 10px;
+}
+
+/* 确保内容区域样式 */
+.tool-description p {
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+.coming-soon {
+    text-align: center;
+    padding: 30px 0;
+    color: #888;
+}
+
+.coming-soon i {
+    font-size: 40px;
+    margin-bottom: 10px;
+    display: block;
+}
+
+/* 数据集预览样式 */
+.dataset-preview {
+    margin-top: 15px;
+    margin-bottom: 20px;
+    transition: all 0.3s ease;
+    /* 确保预览区域不会超出容器 */
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+/* 增强预览样式补充 */
+.dataset-preview .dataset-enhanced-preview {
+    /* 确保增强预览卡片不会超出容器 */
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.dataset-preview .card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid rgba(0,0,0,0.125);
+    padding: 0.75rem 1.25rem;
+}
+
+.dataset-preview .card-header h5 {
+    font-size: 1rem;
+    margin: 0;
+}
+
+.dataset-preview .card-body {
+    padding: 1rem;
+}
+
+.dataset-preview table {
+    margin-bottom: 0;
+}
+
+.dataset-preview th {
+    font-weight: 500;
+    width: 30%;
+}
+
+.dataset-preview .btn-outline-secondary {
+    border: none;
+    padding: 0.25rem 0.5rem;
+}
+
+.dataset-preview .loading {
+    text-align: center;
+    padding: 20px 0;
+    color: #6c757d;
+}
+
+.dataset-preview .loading i {
+    font-size: 24px;
+    margin-bottom: 10px;
+    display: block;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analysis-container">
+    <div class="tool-content">
+        <!-- 工具面板区域 -->
+        <div class="tool-panel active" id="descriptive-panel">
+            <!-- 数据集预览区域 -->
+            <div class="clinical-info-box mb-3">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 数据集预览
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleDatasetPreview()" id="dataset-preview-toggle">
+                        <i class="bi bi-eye"></i> 显示预览
+                    </button>
+                </div>
+                <div class="info-box-content">
+                    <div class="dataset-preview" id="dataset-preview-container" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 请先在右侧选择数据集以查看预览
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 三个结果标签页 -->
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-clipboard-data"></i> 描述性统计分析结果
+                </div>
+                <div class="info-box-content">
+                    <!-- Bootstrap 标签页导航 -->
+                    <ul class="nav nav-tabs" id="descriptive-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="descriptive-results-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#descriptive-results" type="button" role="tab">
+                                <i class="bi bi-table"></i> 分析结果
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="descriptive-charts-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#descriptive-charts" type="button" role="tab">
+                                <i class="bi bi-bar-chart"></i> 分析图表
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="descriptive-report-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#descriptive-report" type="button" role="tab">
+                                <i class="bi bi-file-text"></i> 分析报告
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- 标签页内容 -->
+                    <div class="tab-content" id="descriptive-tab-content">
+                        <!-- 分析结果标签页 -->
+                        <div class="tab-pane fade show active" id="descriptive-results" role="tabpanel">
+            <div class="result-preview">
+                <div class="result-placeholder">
+                    <i class="bi bi-clipboard-data"></i>
+                    <p>配置描述统计分析参数，然后点击"运行分析"</p>
+                                    <p class="text-muted small">统计表格和数据摘要将显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 分析图表标签页 -->
+                        <div class="tab-pane fade" id="descriptive-charts" role="tabpanel">
+                            <div class="charts-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>图表将显示在这里</p>
+                                    <p class="text-muted small">包括分布图、箱线图、相关性热图等</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 分析报告标签页 -->
+                        <div class="tab-pane fade" id="descriptive-report" role="tabpanel">
+                            <div class="report-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-file-text"></i>
+                                    <p>分析报告将显示在这里</p>
+                                    <p class="text-muted small">包括数据概况、统计摘要和建议</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tool-panel" id="hypothesis-panel" style="display: none;">
+            <!-- 数据集预览区域 -->
+            <div class="clinical-info-box mb-3">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 数据集预览
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleDatasetPreview()">
+                        <i class="bi bi-eye"></i> 显示预览
+                    </button>
+                </div>
+                <div class="info-box-content">
+                    <div class="dataset-preview" id="hypothesis-dataset-preview-container" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 请先在右侧选择数据集以查看预览
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-123"></i> 假设检验分析结果
+                </div>
+                <div class="info-box-content">
+                    <ul class="nav nav-tabs" id="hypothesis-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="hypothesis-results-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#hypothesis-results" type="button" role="tab">
+                                <i class="bi bi-table"></i> 检验结果
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="hypothesis-charts-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#hypothesis-charts" type="button" role="tab">
+                                <i class="bi bi-bar-chart"></i> 检验图表
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="hypothesis-report-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#hypothesis-report" type="button" role="tab">
+                                <i class="bi bi-file-text"></i> 检验报告
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content" id="hypothesis-tab-content">
+                        <div class="tab-pane fade show active" id="hypothesis-results" role="tabpanel">
+            <div class="result-preview">
+                <div class="result-placeholder">
+                    <i class="bi bi-123"></i>
+                    <p>配置假设检验参数，然后点击"执行检验"</p>
+                                    <p class="text-muted small">检验统计量、p值和结论将显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="hypothesis-charts" role="tabpanel">
+                            <div class="charts-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>检验相关图表将显示在这里</p>
+                                    <p class="text-muted small">包括分布图、QQ图、残差图等</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="hypothesis-report" role="tabpanel">
+                            <div class="report-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-file-text"></i>
+                                    <p>检验报告将显示在这里</p>
+                                    <p class="text-muted small">包括假设描述、检验过程和统计结论</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tool-panel" id="regression-panel" style="display: none;">
+            <!-- 数据集预览区域 -->
+            <div class="clinical-info-box mb-3">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 数据集预览
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleDatasetPreview()">
+                        <i class="bi bi-eye"></i> 显示预览
+                    </button>
+                </div>
+                <div class="info-box-content">
+                    <div class="dataset-preview" id="regression-dataset-preview-container" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 请先在右侧选择数据集以查看预览
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-graph-up-arrow"></i> 回归分析结果
+                </div>
+                <div class="info-box-content">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#regression-results" type="button" role="tab">
+                                <i class="bi bi-table"></i> 回归结果
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#regression-charts" type="button" role="tab">
+                                <i class="bi bi-bar-chart"></i> 回归图表
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#regression-report" type="button" role="tab">
+                                <i class="bi bi-file-text"></i> 回归报告
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="regression-results" role="tabpanel">
+            <div class="result-preview">
+                <div class="result-placeholder">
+                    <i class="bi bi-graph-up-arrow"></i>
+                    <p>配置回归分析参数，然后点击"执行回归分析"</p>
+                                    <p class="text-muted small">回归系数、R²、显著性检验等将显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="regression-charts" role="tabpanel">
+                            <div class="charts-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>回归图表将显示在这里</p>
+                                    <p class="text-muted small">包括散点图、残差图、拟合图等</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="regression-report" role="tabpanel">
+                            <div class="report-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-file-text"></i>
+                                    <p>回归分析报告将显示在这里</p>
+                                    <p class="text-muted small">包括模型评估、变量解释和预测结果</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tool-panel" id="survival-panel" style="display: none;">
+            <!-- 数据集预览区域 -->
+            <div class="clinical-info-box mb-3">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 数据集预览
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleDatasetPreview()">
+                        <i class="bi bi-eye"></i> 显示预览
+                    </button>
+                </div>
+                <div class="info-box-content">
+                    <div class="dataset-preview" id="survival-dataset-preview-container" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 请先在右侧选择数据集以查看预览
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-activity"></i> 生存分析结果
+                </div>
+                <div class="info-box-content">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#survival-results" type="button" role="tab">
+                                <i class="bi bi-table"></i> 生存分析
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#survival-charts" type="button" role="tab">
+                                <i class="bi bi-bar-chart"></i> 生存曲线
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#survival-report" type="button" role="tab">
+                                <i class="bi bi-file-text"></i> 生存报告
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="survival-results" role="tabpanel">
+            <div class="result-preview">
+                <div class="result-placeholder">
+                    <i class="bi bi-activity"></i>
+                    <p>配置生存分析参数，然后点击"执行生存分析"</p>
+                                    <p class="text-muted small">生存率、危险比、Log-rank检验等将显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="survival-charts" role="tabpanel">
+                            <div class="charts-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>生存曲线将显示在这里</p>
+                                    <p class="text-muted small">包括Kaplan-Meier曲线、累积风险图等</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="survival-report" role="tabpanel">
+                            <div class="report-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-file-text"></i>
+                                    <p>生存分析报告将显示在这里</p>
+                                    <p class="text-muted small">包括生存分析概要和临床意义解释</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tool-panel" id="causal-panel" style="display: none;">
+            <!-- 数据集预览区域 -->
+            <div class="clinical-info-box mb-3">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 数据集预览
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleDatasetPreview()">
+                        <i class="bi bi-eye"></i> 显示预览
+                    </button>
+                </div>
+                <div class="info-box-content">
+                    <div class="dataset-preview" id="causal-dataset-preview-container" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 请先在右侧选择数据集以查看预览
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-diagram-3"></i> 因果推断结果
+                </div>
+                <div class="info-box-content">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#causal-results" type="button" role="tab">
+                                <i class="bi bi-table"></i> 因果效应
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#causal-charts" type="button" role="tab">
+                                <i class="bi bi-bar-chart"></i> 因果图表
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#causal-report" type="button" role="tab">
+                                <i class="bi bi-file-text"></i> 因果报告
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="causal-results" role="tabpanel">
+            <div class="result-preview">
+                <div class="result-placeholder">
+                    <i class="bi bi-diagram-3"></i>
+                    <p>配置因果推断参数，然后点击"执行因果推断"</p>
+                                    <p class="text-muted small">因果效应估计、置信区间等将显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="causal-charts" role="tabpanel">
+                            <div class="charts-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>因果关系图表将显示在这里</p>
+                                    <p class="text-muted small">包括DAG图、平衡检验图等</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="causal-report" role="tabpanel">
+                            <div class="report-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-file-text"></i>
+                                    <p>因果推断报告将显示在这里</p>
+                                    <p class="text-muted small">包括因果假设、识别策略和结果解释</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tool-panel" id="network-panel" style="display: none;">
+            <!-- 数据集预览区域 -->
+            <div class="clinical-info-box mb-3">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 数据集预览
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleDatasetPreview()">
+                        <i class="bi bi-eye"></i> 显示预览
+                    </button>
+                </div>
+                <div class="info-box-content">
+                    <div class="dataset-preview" id="network-dataset-preview-container" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 请先在右侧选择数据集以查看预览
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-diagram-2"></i> 网络分析结果
+                </div>
+                <div class="info-box-content">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#network-results" type="button" role="tab">
+                                <i class="bi bi-table"></i> 网络指标
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#network-charts" type="button" role="tab">
+                                <i class="bi bi-bar-chart"></i> 网络图谱
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#network-report" type="button" role="tab">
+                                <i class="bi bi-file-text"></i> 网络报告
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="network-results" role="tabpanel">
+            <div class="result-preview">
+                <div class="result-placeholder">
+                                    <i class="bi bi-diagram-2"></i>
+                    <p>配置网络分析参数，然后点击"生成网络图"</p>
+                                    <p class="text-muted small">中心性指标、社区检测结果等将显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="network-charts" role="tabpanel">
+                            <div class="charts-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>网络图谱将显示在这里</p>
+                                    <p class="text-muted small">包括网络拓扑图、社区分布图等</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="network-report" role="tabpanel">
+                            <div class="report-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-file-text"></i>
+                                    <p>网络分析报告将显示在这里</p>
+                                    <p class="text-muted small">包括网络特征描述和关键节点分析</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tool-panel" id="time_series-panel" style="display: none;">
+            <!-- 数据集预览区域 -->
+            <div class="clinical-info-box mb-3">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 数据集预览
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleDatasetPreview()">
+                        <i class="bi bi-eye"></i> 显示预览
+                    </button>
+                </div>
+                <div class="info-box-content">
+                    <div class="dataset-preview" id="timeseries-dataset-preview-container" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 请先在右侧选择数据集以查看预览
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-clock-history"></i> 时间序列分析结果
+                </div>
+                <div class="info-box-content">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#timeseries-results" type="button" role="tab">
+                                <i class="bi bi-table"></i> 时序分析
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#timeseries-charts" type="button" role="tab">
+                                <i class="bi bi-bar-chart"></i> 时序图表
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#timeseries-report" type="button" role="tab">
+                                <i class="bi bi-file-text"></i> 时序报告
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="timeseries-results" role="tabpanel">
+            <div class="result-preview">
+                <div class="result-placeholder">
+                    <i class="bi bi-clock-history"></i>
+                    <p>配置时间序列分析参数，然后点击"执行时间序列分析"</p>
+                                    <p class="text-muted small">趋势分析、季节性检验、预测结果等将显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="timeseries-charts" role="tabpanel">
+                            <div class="charts-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>时间序列图表将显示在这里</p>
+                                    <p class="text-muted small">包括时序图、分解图、预测图等</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="timeseries-report" role="tabpanel">
+                            <div class="report-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-file-text"></i>
+                                    <p>时间序列报告将显示在这里</p>
+                                    <p class="text-muted small">包括序列特征、模型评估和预测建议</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tool-panel" id="clustering-panel" style="display: none;">
+            <!-- 数据集预览区域 -->
+            <div class="clinical-info-box mb-3">
+                <div class="info-box-title">
+                    <i class="bi bi-database"></i> 数据集预览
+                    <button class="btn btn-sm btn-outline-secondary float-end" onclick="toggleDatasetPreview()">
+                        <i class="bi bi-eye"></i> 显示预览
+                    </button>
+                </div>
+                <div class="info-box-content">
+                    <div class="dataset-preview" id="clustering-dataset-preview-container" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 请先在右侧选择数据集以查看预览
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="clinical-info-box">
+                <div class="info-box-title">
+                    <i class="bi bi-collection"></i> 聚类分析结果
+                </div>
+                <div class="info-box-content">
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#clustering-results" type="button" role="tab">
+                                <i class="bi bi-table"></i> 聚类结果
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#clustering-charts" type="button" role="tab">
+                                <i class="bi bi-bar-chart"></i> 聚类图表
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#clustering-report" type="button" role="tab">
+                                <i class="bi bi-file-text"></i> 聚类报告
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="clustering-results" role="tabpanel">
+            <div class="result-preview">
+                <div class="result-placeholder">
+                    <i class="bi bi-collection"></i>
+                    <p>配置聚类分析参数，然后点击"执行聚类分析"</p>
+                                    <p class="text-muted small">聚类指标、聚类中心、簇成员等将显示在这里</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="clustering-charts" role="tabpanel">
+                            <div class="charts-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>聚类图表将显示在这里</p>
+                                    <p class="text-muted small">包括散点图、树状图、轮廓图等</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="clustering-report" role="tabpanel">
+                            <div class="report-preview">
+                                <div class="result-placeholder">
+                                    <i class="bi bi-file-text"></i>
+                                    <p>聚类分析报告将显示在这里</p>
+                                    <p class="text-muted small">包括聚类质量评估和簇特征分析</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
+
+{% block full_width_content %}
+{% endblock %}
+
+{% block sidebar %}
+<!-- 完全覆盖sidebar块，使用analysispy的菜单结构 -->
+<!-- 工具列表 -->
+<div class="clinical-info-box sidebar-box">
+                <div class="info-box-title">
+                    <i class="bi bi-tools"></i> 分析工具集
+                </div>
+                <div class="info-box-content">
+                    <div class="tools-list">
+                        <div class="tool-category">
+                            <div class="category-header">
+                    <i class="bi bi-graph-up"></i> 基础分析
+                            </div>
+                            <div class="tool-item active" data-tool="descriptive">
+                    <i class="bi bi-clipboard-data"></i> 描述和统计分析
+                            </div>
+                            <div class="tool-item" data-tool="hypothesis">
+                                <i class="bi bi-123"></i> 假设检验
+                            </div>
+                        </div>
+                        
+                        <div class="tool-category">
+                            <div class="category-header">
+                    <i class="bi bi-file-medical"></i> 模型分析
+                </div>
+                <div class="tool-item" data-tool="regression">
+                    <i class="bi bi-graph-up-arrow"></i> 回归和分类
+                            </div>
+                            <div class="tool-item" data-tool="survival">
+                                <i class="bi bi-activity"></i> 生存分析
+                            </div>
+                <div class="tool-item" data-tool="causal">
+                    <i class="bi bi-diagram-3"></i> 因果推断
+                            </div>
+                        </div>
+                        
+                        <div class="tool-category">
+                            <div class="category-header">
+                    <i class="bi bi-pie-chart"></i> 高级分析
+                            </div>
+                <div class="tool-item" data-tool="network">
+                    <i class="bi bi-graph-up-arrow"></i> 网络分析
+                            </div>
+                <div class="tool-item" data-tool="time_series">
+                    <i class="bi bi-clock-history"></i> 时间序列分析
+                </div>
+                <div class="tool-item" data-tool="clustering">
+                    <i class="bi bi-collection"></i> 聚类分析
+                            </div>
+                        </div>
+                    </div>
+                </div>
+</div>
+{% endblock %}
+
+{% block custom_sidebar %}
+<!-- 不需要此块，因为已经覆盖了整个sidebar -->
+{% endblock %}
+
+{% block right_sidebar %}
+
+<!-- 1. 描述性统计分析工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="descriptive-params" style="display: block;">
+    <div class="info-box-title">
+        <i class="bi bi-clipboard-data"></i> 描述性统计分析参数
+    </div>
+    <div class="info-box-content">
+        <div class="tool-description">
+            <p>配置描述性统计分析参数，选择需要分析的变量。</p>
+        </div>
+        
+        {% if not available_datasets or available_datasets|length == 0 %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+        </div>
+        {% else %}
+        <form class="analysis-form" id="descriptive-form">
+            <div class="form-group">
+                <label for="descriptive-dataset-select">选择数据集</label>
+                <select class="form-control" id="descriptive-dataset-select" required>
+                    <option value="">-- 请选择数据集 --</option>
+                    {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                        {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>选择变量</label>
+                <div class="variables-container">
+                    <div id="descriptive-vars-container" class="variables-list">
+                        <!-- 变量列表将在选择数据集后动态加载 -->
+                        <div class="alert alert-info">
+                            请先选择数据集以加载变量
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>统计选项</label>
+                <div class="option-selectors">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="include-summary" checked>
+                        <label class="form-check-label" for="include-summary">基本统计量 (均值、标准差、分位数)</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="include-distributions" checked>
+                        <label class="form-check-label" for="include-distributions">分布图 (直方图、箱线图)</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="include-correlations">
+                        <label class="form-check-label" for="include-correlations">相关性矩阵</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="include-normality">
+                        <label class="form-check-label" for="include-normality">正态性检验</label>
+                </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="include-outliers">
+                        <label class="form-check-label" for="include-outliers">异常值检测</label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 相关性方法选择 -->
+            <div class="form-group" id="correlation-method-group" style="display: none;">
+                <label for="correlation-method">相关系数方法</label>
+                <select class="form-control" id="correlation-method">
+                    <option value="pearson">Pearson 相关</option>
+                    <option value="spearman">Spearman 相关</option>
+                    <option value="kendall">Kendall 相关</option>
+                </select>
+            </div>
+            
+            <!-- 置信区间 -->
+            <div class="form-group">
+                <label for="confidence-level">置信水平</label>
+                <select class="form-control" id="confidence-level">
+                    <option value="0.90">90%</option>
+                    <option value="0.95" selected>95%</option>
+                    <option value="0.99">99%</option>
+                </select>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">执行统计分析</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 2. 假设检验工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="hypothesis-params" style="display: none;">
+    <div class="info-box-title">
+        <i class="bi bi-123"></i> 假设检验参数
+    </div>
+    <div class="info-box-content">
+        <div class="tool-description">
+            <p>配置假设检验参数，选择检验类型和相关变量。</p>
+        </div>
+        
+        {% if not available_datasets or available_datasets|length == 0 %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+        </div>
+        {% else %}
+        <form class="analysis-form" id="hypothesis-form">
+            <div class="form-group">
+                <label for="hypothesis-dataset-select">选择数据集</label>
+                <select class="form-control" id="hypothesis-dataset-select" required>
+                    <option value="">-- 请选择数据集 --</option>
+                    {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                        {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="test-type-select">检验类型</label>
+                <select class="form-control" id="test-type-select" required>
+                    <option value="">-- 选择检验类型 --</option>
+                    <option value="ttest_1samp">单样本t检验</option>
+                    <option value="ttest_ind">独立样本t检验</option>
+                    <option value="ttest_rel">配对样本t检验</option>
+                    <option value="anova">单因素方差分析</option>
+                    <option value="chi2">卡方检验</option>
+                    <option value="correlation">相关性检验</option>
+                </select>
+                        </div>
+                        
+            <!-- 参数区域 - 根据检验类型动态显示 -->
+            <div class="test-params" id="ttest-1samp-params" style="display: none;">
+                <div class="form-group">
+                    <label for="ttest-1samp-var">检验变量</label>
+                    <select class="form-control" id="ttest-1samp-var">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                        </div>
+                <div class="form-group">
+                    <label for="ttest-1samp-value">检验值</label>
+                    <input type="number" class="form-control" id="ttest-1samp-value" value="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>备择假设</label>
+                    <div class="option-selectors">
+                        <label><input type="radio" name="ttest-1samp-alt" value="two-sided" checked> 双尾</label>
+                        <label><input type="radio" name="ttest-1samp-alt" value="less"> 左尾</label>
+                        <label><input type="radio" name="ttest-1samp-alt" value="greater"> 右尾</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="test-params" id="ttest-ind-params" style="display: none;">
+                <div class="form-group">
+                    <label for="ttest-ind-var">连续变量</label>
+                    <select class="form-control" id="ttest-ind-var">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ttest-ind-group">分组变量</label>
+                    <select class="form-control" id="ttest-ind-group">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备择假设</label>
+                    <div class="option-selectors">
+                        <label><input type="radio" name="ttest-ind-alt" value="two-sided" checked> 双尾</label>
+                        <label><input type="radio" name="ttest-ind-alt" value="less"> 左尾</label>
+                        <label><input type="radio" name="ttest-ind-alt" value="greater"> 右尾</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="ttest-ind-equal-var" checked>
+                        <label class="form-check-label" for="ttest-ind-equal-var">
+                            假设方差相等
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="test-params" id="ttest-rel-params" style="display: none;">
+                <div class="form-group">
+                    <label for="ttest-rel-var1">配对变量1</label>
+                    <select class="form-control" id="ttest-rel-var1">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ttest-rel-var2">配对变量2</label>
+                    <select class="form-control" id="ttest-rel-var2">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备择假设</label>
+                    <div class="option-selectors">
+                        <label><input type="radio" name="ttest-rel-alt" value="two-sided" checked> 双尾</label>
+                        <label><input type="radio" name="ttest-rel-alt" value="less"> 左尾</label>
+                        <label><input type="radio" name="ttest-rel-alt" value="greater"> 右尾</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="test-params" id="anova-params" style="display: none;">
+                <div class="form-group">
+                    <label for="anova-dep-var">因变量（连续）</label>
+                    <select class="form-control" id="anova-dep-var">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="anova-factor-var">因子变量（分类）</label>
+                    <select class="form-control" id="anova-factor-var">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="anova-posthoc">
+                        <label class="form-check-label" for="anova-posthoc">
+                            执行事后多重比较（Tukey HSD）
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="test-params" id="chi2-params" style="display: none;">
+                <div class="form-group">
+                    <label for="chi2-var1">分类变量1</label>
+                    <select class="form-control" id="chi2-var1">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="chi2-var2">分类变量2（可选）</label>
+                    <select class="form-control" id="chi2-var2">
+                        <option value="">-- 单一变量的拟合优度检验 --</option>
+                    </select>
+                    <small class="form-text text-muted">如果选择两个变量，将进行独立性检验</small>
+                </div>
+                <div class="form-group">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="chi2-continuity">
+                        <label class="form-check-label" for="chi2-continuity">
+                            应用连续性校正（2x2表）
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="test-params" id="correlation-params" style="display: none;">
+                <div class="form-group">
+                    <label for="corr-var1">变量1</label>
+                    <select class="form-control" id="corr-var1">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="corr-var2">变量2</label>
+                    <select class="form-control" id="corr-var2">
+                        <option value="">-- 请先选择数据集 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="corr-method">相关系数类型</label>
+                    <select class="form-control" id="corr-method">
+                        <option value="pearson">Pearson相关</option>
+                        <option value="spearman">Spearman相关</option>
+                        <option value="kendall">Kendall相关</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备择假设</label>
+                    <div class="option-selectors">
+                        <label><input type="radio" name="corr-alt" value="two-sided" checked> 双尾</label>
+                        <label><input type="radio" name="corr-alt" value="less"> 左尾（负相关）</label>
+                        <label><input type="radio" name="corr-alt" value="greater"> 右尾（正相关）</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="hypothesis-alpha">显著性水平</label>
+                <select class="form-control" id="hypothesis-alpha">
+                    <option value="0.05">0.05 (5%)</option>
+                    <option value="0.01">0.01 (1%)</option>
+                    <option value="0.1">0.10 (10%)</option>
+                </select>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">执行检验</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 3. 回归分析工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="regression-params" style="display: none;">
+    <div class="info-box-title">
+        <i class="bi bi-graph-up-arrow"></i> 回归分析参数
+        </div>
+    <div class="info-box-content">
+        <div class="tool-description">
+            <p>配置回归分析参数，选择模型类型和相关变量。</p>
+    </div>
+        
+        {% if not available_datasets or available_datasets|length == 0 %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+    </div>
+        {% else %}
+        <form class="analysis-form" id="regression-form">
+            <div class="form-group">
+                <label for="regression-dataset-select">选择数据集</label>
+                <select class="form-control" id="regression-dataset-select" required>
+                    <option value="">-- 请选择数据集 --</option>
+                    {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                        {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                    </option>
+                    {% endfor %}
+                </select>
+</div>
+
+            <div class="form-group">
+                <label for="regression-type-select">回归类型</label>
+                <select class="form-control" id="regression-type-select" required>
+                    <option value="">-- 选择回归类型 --</option>
+                    <option value="linear">线性回归</option>
+                    <option value="logistic">逻辑回归</option>
+                    <option value="poisson">泊松回归</option>
+                    <option value="ridge">岭回归</option>
+                    <option value="lasso">LASSO回归</option>
+                </select>
+            </div>
+            
+            <!-- 变量选择部分 -->
+            <div class="form-group">
+                <label for="dependent-var">因变量 <span class="text-danger">*</span></label>
+                <select class="form-control" id="dependent-var" required>
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+                <small class="form-text text-muted">选择要预测的目标变量</small>
+            </div>
+            
+            <div class="form-group">
+                <label>自变量 <span class="text-danger">*</span></label>
+                <div id="independent-vars-container" class="variables-container">
+                    <div class="alert alert-info">
+                        请先选择数据集以加载变量
+                    </div>
+                </div>
+                <small class="form-text text-muted">选择用于预测的特征变量</small>
+            </div>
+            
+            <!-- 模型参数设置，根据回归类型动态显示 -->
+            <div id="regression-params-container" style="display: none;">
+                <!-- 线性回归参数 -->
+                <div id="linear-regression-params" class="regression-specific-params" style="display: none;">
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="include-intercept" checked>
+                            <label class="custom-control-label" for="include-intercept">包含截距项</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 逻辑回归参数 -->
+                <div id="logistic-regression-params" class="regression-specific-params" style="display: none;">
+                    <div class="form-group">
+                        <label for="logistic-C">正则化强度 (C)</label>
+                        <input type="number" class="form-control" id="logistic-C" value="1.0" min="0.01" step="0.1" disabled>
+                        <small class="form-text text-muted">值越小，正则化越强</small>
+                    </div>
+                </div>
+                
+                <!-- LASSO和岭回归参数 -->
+                <div id="regularized-regression-params" class="regression-specific-params" style="display: none;">
+                    <div class="form-group">
+                        <label for="alpha-value">正则化参数 (alpha)</label>
+                        <input type="number" class="form-control" id="alpha-value" value="0.1" min="0.01" step="0.1" disabled>
+                        <small class="form-text text-muted">值越大，正则化越强</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 其他参数会根据回归类型动态显示 -->
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">执行回归分析</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+                    </div>
+        </form>
+        {% endif %}
+            </div>
+        </div>
+
+<!-- 4. 生存分析工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="survival-params" style="display: none;">
+                <div class="info-box-title">
+        <i class="bi bi-activity"></i> 生存分析参数
+                </div>
+                <div class="info-box-content">
+                    <div class="tool-description">
+            <p>配置生存分析参数，选择时间、事件和分组变量。</p>
+                    </div>
+                    
+        {% if not available_datasets or available_datasets|length == 0 %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+                    </div>
+        {% else %}
+        <form class="analysis-form" id="survival-form">
+                <div class="form-group">
+                <label for="survival-dataset-select">选择数据集</label>
+                <select class="form-control" id="survival-dataset-select" required>
+                        <option value="">-- 请选择数据集 --</option>
+                        {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                            {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                        </div>
+            
+            <div class="form-group">
+                <label for="survival-time-var">时间变量 <span class="text-danger">*</span></label>
+                <select class="form-control" id="survival-time-var" required>
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+                <small class="form-text text-muted">表示随访时间或事件发生前的时间</small>
+                    </div>
+            
+            <div class="form-group">
+                <label for="survival-event-var">事件变量 <span class="text-danger">*</span></label>
+                <select class="form-control" id="survival-event-var" required>
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+                <small class="form-text text-muted">通常是二分类变量，1表示事件发生，0表示删失</small>
+                </div>
+                
+                <div class="form-group">
+                <label for="survival-group-var">分组变量（可选）</label>
+                <select class="form-control" id="survival-group-var">
+                    <option value="">-- 无（不分组） --</option>
+                </select>
+                <small class="form-text text-muted">用于比较不同组间的生存曲线</small>
+                    </div>
+            
+            <div class="form-group">
+                <label for="survival-confidence-level">置信水平</label>
+                <select class="form-control" id="survival-confidence-level">
+                    <option value="0.95" selected>95%</option>
+                    <option value="0.90">90%</option>
+                    <option value="0.99">99%</option>
+                </select>
+                </div>
+                
+            <div class="card mb-3">
+                <div class="card-header">
+                    <strong>高级选项</strong>
+                </div>
+                <div class="card-body">
+                <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="run-cox-regression"> 执行Cox比例风险回归
+                        </label>
+                        <div class="mt-2" id="cox-options" style="display: none;">
+                            <label for="cox-covariates">选择协变量（控制变量）</label>
+                            <div class="variables-container">
+                                <div class="alert alert-info">
+                                    请先选择数据集以加载变量
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">执行生存分析</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+</div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 5. 因果推断工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="causal-params" style="display: none;">
+    <div class="info-box-title">
+        <i class="bi bi-diagram-3"></i> 因果推断参数
+    </div>
+    <div class="info-box-content">
+        <div class="tool-description">
+            <p>配置因果推断参数，选择因果推断方法和相关变量。</p>
+        </div>
+        
+        {% if not available_datasets or available_datasets|length == 0 %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+        </div>
+        {% else %}
+        <form class="analysis-form" id="causal-form">
+            <div class="form-group">
+                <label for="causal-dataset-select">选择数据集</label>
+                <select class="form-control" id="causal-dataset-select" required>
+                    <option value="">-- 请选择数据集 --</option>
+                    {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                        {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="causal-method-select">因果推断方法</label>
+                <select class="form-control" id="causal-method-select" required>
+                    <option value="">-- 选择因果推断方法 --</option>
+                    <option value="propensity_score">倾向得分匹配</option>
+                    <option value="inverse_probability">逆概率加权</option>
+                    <option value="doubly_robust">双重鲁棒性</option>
+                    <option value="backdoor">后门调整</option>
+                    <option value="frontdoor">前门调整</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="treatment-var">处理变量</label>
+                <select class="form-control" id="treatment-var">
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="outcome-var">结果变量</label>
+                <select class="form-control" id="outcome-var">
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="covariates">协变量</label>
+                <div class="variables-container">
+                    <div class="alert alert-info">
+                        请先选择数据集以加载变量
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">执行因果推断</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 6. 网络分析工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="network-params" style="display: none;">
+    <div class="info-box-title">
+        <i class="bi bi-graph-up-arrow"></i> 网络分析参数
+    </div>
+    <div class="info-box-content">
+        <div class="tool-description">
+            <p>配置网络分析参数，选择网络类型和相关变量。</p>
+        </div>
+        
+        {% if not available_datasets or available_datasets|length == 0 %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+        </div>
+        {% else %}
+        <form class="analysis-form" id="network-form">
+            <div class="form-group">
+                <label for="network-dataset-select">选择数据集</label>
+                <select class="form-control" id="network-dataset-select" required>
+                    <option value="">-- 请选择数据集 --</option>
+                    {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                        {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                    </option>
+                    {% endfor %}
+                </select>
+                </div>
+                
+            <div class="form-group">
+                <label for="network-type-select">网络类型</label>
+                <select class="form-control" id="network-type-select" required>
+                    <option value="">-- 选择网络类型 --</option>
+                    <option value="correlation">相关性网络</option>
+                    <option value="cooccurrence">共现网络</option>
+                    <option value="bipartite">二分网络</option>
+                </select>
+                <small class="form-text text-muted">不同类型的网络需要不同的输入数据</small>
+                </div>
+                
+            <!-- 相关性网络参数 -->
+            <div id="correlation-network-params" class="network-type-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">相关性网络参数</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>选择变量 (至少选择2个)</label>
+                            <div class="variables-container">
+                                <div id="corr-vars-container" class="variables-list">
+                                    <!-- 变量列表将在选择数据集后动态加载 -->
+                                    <div class="alert alert-info">请先选择数据集以加载变量</div>
+                </div>
+            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="corr-method">相关系数类型</label>
+                            <select class="form-control" id="corr-method">
+                                <option value="pearson">Pearson相关系数</option>
+                                <option value="spearman">Spearman秩相关系数</option>
+                                <option value="kendall">Kendall tau相关系数</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="corr-threshold">相关系数阈值</label>
+                            <input type="number" class="form-control" id="corr-threshold" min="0" max="1" step="0.05" value="0.3">
+                            <small class="form-text text-muted">只有绝对值大于等于此阈值的相关系数才会被显示为边</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 共现网络参数 -->
+            <div id="cooccurrence-network-params" class="network-type-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">共现网络参数</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="event-var">事件变量</label>
+                            <select class="form-control" id="event-var">
+                                <option value="">-- 请先选择数据集 --</option>
+                            </select>
+                            <small class="form-text text-muted">表示事件或场景的变量</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="entity-var">实体变量</label>
+                            <select class="form-control" id="entity-var">
+                                <option value="">-- 请先选择数据集 --</option>
+                            </select>
+                            <small class="form-text text-muted">表示在事件中出现的实体</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="weight-threshold">权重阈值</label>
+                            <input type="number" class="form-control" id="weight-threshold" min="1" value="2">
+                            <small class="form-text text-muted">共现次数小于此阈值的连接将被过滤</small>
+                </div>
+            </div>
+                </div>
+            </div>
+            
+            <!-- 二分网络参数 -->
+            <div id="bipartite-network-params" class="network-type-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">二分网络参数</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="left-var">左侧节点变量</label>
+                            <select class="form-control" id="left-var">
+                                <option value="">-- 请先选择数据集 --</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="right-var">右侧节点变量</label>
+                            <select class="form-control" id="right-var">
+                                <option value="">-- 请先选择数据集 --</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="weight-var">权重变量 (可选)</label>
+                            <select class="form-control" id="weight-var">
+                                <option value="">-- 无权重 --</option>
+                            </select>
+                            <small class="form-text text-muted">如果存在表示连接强度的变量</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 通用网络布局选项 -->
+            <div class="card mb-3">
+                <div class="card-header">网络布局选项</div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="network-layout">布局算法</label>
+                        <select class="form-control" id="network-layout">
+                            <option value="force">力导向布局</option>
+                            <option value="circular">环形布局</option>
+                            <option value="grid">网格布局</option>
+                            <option value="radial">辐射布局</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="show-communities" checked>
+                            <label class="custom-control-label" for="show-communities">显示社区结构</label>
+                        </div>
+                        <small class="form-text text-muted">使用社区检测算法对网络进行分组并着色</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">生成网络分析</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 7. 时间序列分析工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="time_series-params" style="display: none;">
+    <div class="info-box-title">
+        <i class="bi bi-clock-history"></i> 时间序列分析参数
+    </div>
+    <div class="info-box-content">
+        <div class="tool-description">
+            <p>配置时间序列分析参数，选择时间变量和分析方法。</p>
+        </div>
+        
+        {% if not available_datasets or available_datasets|length == 0 %}
+            <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+            </div>
+        {% else %}
+        <form class="analysis-form" id="time_series-form">
+            <div class="form-group">
+                <label for="time_series-dataset-select">选择数据集</label>
+                <select class="form-control" id="time_series-dataset-select" required>
+                    <option value="">-- 请选择数据集 --</option>
+                    {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                        {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="time_series-time-var">时间变量 <span class="text-danger">*</span></label>
+                <select class="form-control" id="time_series-time-var" required>
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+                <small class="form-text text-muted">选择表示时间的变量（日期或时间戳）</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="time_series-value-var">值变量 <span class="text-danger">*</span></label>
+                <select class="form-control" id="time_series-value-var" required>
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+                <small class="form-text text-muted">要分析的时间序列值</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="time_series-frequency">数据频率</label>
+                <select class="form-control" id="time_series-frequency">
+                    <option value="auto">自动检测</option>
+                    <option value="D">每日 (D)</option>
+                    <option value="W">每周 (W)</option>
+                    <option value="M">每月 (M)</option>
+                    <option value="Q">每季度 (Q)</option>
+                    <option value="Y">每年 (Y)</option>
+                    <option value="H">每小时 (H)</option>
+                    <option value="min">每分钟 (min)</option>
+                </select>
+                <small class="form-text text-muted">指定时间序列的频率</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="time_series-method-select">时间序列分析方法</label>
+                <select class="form-control" id="time_series-method-select" required>
+                    <option value="">-- 选择时间序列分析方法 --</option>
+                    <option value="decomposition">时间序列分解</option>
+                    <option value="arima">ARIMA模型</option>
+                    <option value="sarimax">SARIMAX模型</option>
+                    <option value="prophet">Prophet模型</option>
+                    <option value="exponential_smoothing">指数平滑法</option>
+                </select>
+            </div>
+            
+            <!-- 预处理选项 -->
+            <div class="card mb-3">
+                <div class="card-header">预处理选项</div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="handle-missing" checked>
+                            <label class="custom-control-label" for="handle-missing">自动处理缺失值</label>
+                        </div>
+                        <small class="form-text text-muted">使用插值方法填充缺失值</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="remove-outliers">
+                            <label class="custom-control-label" for="remove-outliers">移除异常值</label>
+                        </div>
+                        <small class="form-text text-muted">使用IQR或Z-score方法检测和处理异常值</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="transformation">数据变换</label>
+                        <select class="form-control" id="transformation">
+                            <option value="none">无变换</option>
+                            <option value="log">对数变换</option>
+                            <option value="sqrt">平方根变换</option>
+                            <option value="diff">差分</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模型特定参数 - ARIMA -->
+            <div id="arima-params" class="model-specific-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">ARIMA模型参数</div>
+                    <div class="card-body">
+                        <div class="form-row">
+                            <div class="col">
+                                <label for="arima-p">p (AR阶数)</label>
+                                <input type="number" class="form-control" id="arima-p" value="1" min="0" max="5">
+                            </div>
+                            <div class="col">
+                                <label for="arima-d">d (差分阶数)</label>
+                                <input type="number" class="form-control" id="arima-d" value="1" min="0" max="2">
+                            </div>
+                            <div class="col">
+                                <label for="arima-q">q (MA阶数)</label>
+                                <input type="number" class="form-control" id="arima-q" value="1" min="0" max="5">
+                            </div>
+                        </div>
+                        <div class="form-group mt-3">
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" id="arima-auto">
+                                <label class="custom-control-label" for="arima-auto">自动参数选择</label>
+                            </div>
+                            <small class="form-text text-muted">使用AIC或BIC准则自动选择最佳参数</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模型特定参数 - SARIMAX -->
+            <div id="sarimax-params" class="model-specific-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">SARIMAX模型参数</div>
+                    <div class="card-body">
+                        <div class="form-row">
+                            <div class="col">
+                                <label for="sarimax-p">p</label>
+                                <input type="number" class="form-control" id="sarimax-p" value="1" min="0" max="5">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-d">d</label>
+                                <input type="number" class="form-control" id="sarimax-d" value="1" min="0" max="2">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-q">q</label>
+                                <input type="number" class="form-control" id="sarimax-q" value="1" min="0" max="5">
+                            </div>
+                        </div>
+                        <div class="form-row mt-3">
+                            <div class="col">
+                                <label for="sarimax-P">季节性P</label>
+                                <input type="number" class="form-control" id="sarimax-P" value="0" min="0" max="5">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-D">季节性D</label>
+                                <input type="number" class="form-control" id="sarimax-D" value="0" min="0" max="1">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-Q">季节性Q</label>
+                                <input type="number" class="form-control" id="sarimax-Q" value="0" min="0" max="5">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-m">季节周期</label>
+                                <input type="number" class="form-control" id="sarimax-m" value="12" min="0" max="366">
+                            </div>
+                        </div>
+                        <div class="form-group mt-3">
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" id="sarimax-auto">
+                                <label class="custom-control-label" for="sarimax-auto">自动参数选择</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模型特定参数 - Prophet -->
+            <div id="prophet-params" class="model-specific-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">Prophet模型参数</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="prophet-growth">增长模式</label>
+                            <select class="form-control" id="prophet-growth">
+                                <option value="linear">线性</option>
+                                <option value="logistic">逻辑曲线</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="prophet-seasonality">季节性模式</label>
+                            <select class="form-control" id="prophet-seasonality">
+                                <option value="additive">加法模型</option>
+                                <option value="multiplicative">乘法模型</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>季节性组件</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="prophet-daily" checked>
+                                <label class="form-check-label" for="prophet-daily">日内模式</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="prophet-weekly" checked>
+                                <label class="form-check-label" for="prophet-weekly">周内模式</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="prophet-yearly" checked>
+                                <label class="form-check-label" for="prophet-yearly">年内模式</label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="prophet-holidays">包含节假日效应</label>
+                            <select class="form-control" id="prophet-holidays">
+                                <option value="none">不考虑节假日</option>
+                                <option value="CN">中国节假日</option>
+                                <option value="US">美国节假日</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模型特定参数 - 指数平滑 -->
+            <div id="exponential-params" class="model-specific-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">指数平滑法参数</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="exp-smooth-type">模型类型</label>
+                            <select class="form-control" id="exp-smooth-type">
+                                <option value="simple">简单指数平滑</option>
+                                <option value="holt">Holt线性趋势</option>
+                                <option value="holt_winters" selected>Holt-Winters季节性模型</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="exp-smooth-seasonal">季节性组件</label>
+                            <select class="form-control" id="exp-smooth-seasonal">
+                                <option value="add">加法季节性</option>
+                                <option value="mul">乘法季节性</option>
+                                <option value="none">无季节性</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="exp-season-periods">季节周期长度</label>
+                            <input type="number" class="form-control" id="exp-season-periods" value="12" min="2" max="365">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 预测设置 -->
+            <div class="card mb-3">
+                <div class="card-header">预测设置</div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="forecast-horizon">预测期数</label>
+                        <input type="number" class="form-control" id="forecast-horizon" value="24" min="1" max="1000">
+                        <small class="form-text text-muted">向未来预测的期数</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confidence-level">置信区间</label>
+                        <select class="form-control" id="confidence-level">
+                            <option value="0.80">80%</option>
+                            <option value="0.90">90%</option>
+                            <option value="0.95" selected>95%</option>
+                            <option value="0.99">99%</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="enable-validation" checked>
+                            <label class="custom-control-label" for="enable-validation">启用交叉验证</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">执行时间序列分析</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+                            </div>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 8. 聚类分析工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="clustering-params" style="display: none;">
+    <div class="info-box-title">
+        <i class="bi bi-collection"></i> 聚类分析参数
+                </div>
+    <div class="info-box-content">
+        <div class="tool-description">
+            <p>配置聚类分析参数，选择聚类方法和相关变量。</p>
+            </div>
+        
+        {% if not available_datasets or available_datasets|length == 0 %}
+                <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+                </div>
+        {% else %}
+        <form class="analysis-form" id="clustering-form">
+            <div class="form-group">
+                <label for="clustering-dataset-select">选择数据集</label>
+                <select class="form-control" id="clustering-dataset-select" name="clustering-dataset-select" required>
+                    <option value="">-- 请选择数据集 --</option>
+                    {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                        {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="clustering-method-select">聚类方法</label>
+                <select class="form-control" id="clustering-method-select" name="clustering-method-select" required>
+                    <option value="">-- 选择聚类方法 --</option>
+                    <option value="K-Means">K-Means聚类</option>
+                    <option value="DBSCAN">DBSCAN</option>
+                    <option value="层次聚类">层次聚类</option>
+                    <option value="谱聚类">谱聚类</option>
+                </select>
+            </div>
+            
+            <!-- K-Means参数区域 -->
+            <div class="clustering-algorithm-params" id="kmeans-params" style="display: none;">
+                <div class="form-group">
+                    <label for="kmeans-n-clusters">簇数量</label>
+                    <input type="number" class="form-control" id="kmeans-n-clusters" name="kmeans-n-clusters" min="2" max="20" value="3">
+                    <small class="form-text text-muted">聚类形成的簇的数量</small>
+                </div>
+            </div>
+            
+            <!-- DBSCAN参数区域 -->
+            <div class="clustering-algorithm-params" id="dbscan-params" style="display: none;">
+                <div class="form-group">
+                    <label for="dbscan-eps">邻域半径(eps)</label>
+                    <input type="number" class="form-control" id="dbscan-eps" name="dbscan-eps" min="0.01" step="0.1" value="0.5">
+                    <small class="form-text text-muted">点与邻居之间的最大距离</small>
+                </div>
+                <div class="form-group">
+                    <label for="dbscan-min-samples">最小样本数</label>
+                    <input type="number" class="form-control" id="dbscan-min-samples" name="dbscan-min-samples" min="1" value="5">
+                    <small class="form-text text-muted">形成核心点所需的最小样本数</small>
+                </div>
+            </div>
+            
+            <!-- 层次聚类参数区域 -->
+            <div class="clustering-algorithm-params" id="hierarchical-params" style="display: none;">
+                <div class="form-group">
+                    <label for="hierarchical-n-clusters">簇数量</label>
+                    <input type="number" class="form-control" id="hierarchical-n-clusters" name="hierarchical-n-clusters" min="2" max="20" value="3">
+                </div>
+                <div class="form-group">
+                    <label for="hierarchical-linkage">连接方法</label>
+                    <select class="form-control" id="hierarchical-linkage" name="hierarchical-linkage">
+                        <option value="ward">Ward (方差最小化)</option>
+                        <option value="complete">Complete (最大距离)</option>
+                        <option value="average">Average (平均距离)</option>
+                        <option value="single">Single (最小距离)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- 谱聚类参数区域 -->
+            <div class="clustering-algorithm-params" id="spectral-params" style="display: none;">
+                <div class="form-group">
+                    <label for="spectral-n-clusters">簇数量</label>
+                    <input type="number" class="form-control" id="spectral-n-clusters" name="spectral-n-clusters" min="2" max="20" value="3">
+                </div>
+                <div class="form-group">
+                    <label for="spectral-affinity">相似度度量</label>
+                    <select class="form-control" id="spectral-affinity" name="spectral-affinity">
+                        <option value="rbf">RBF核函数</option>
+                        <option value="nearest_neighbors">最近邻</option>
+                        <option value="precomputed">预计算亲和矩阵</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="clustering-variables">选择变量</label>
+                <div class="variables-container" id="clustering-variables-container">
+                    <div class="alert alert-info">
+                        请先选择数据集以加载变量
+                        </div>
+                    </div>
+                <small class="form-text text-muted">选择用于聚类分析的数值型变量</small>
+            </div>
+            
+            <div class="form-group">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="normalize-data" name="normalize-data" checked>
+                    <label class="form-check-label" for="normalize-data">标准化数据</label>
+            </div>
+                <small class="form-text text-muted">将数据标准化为均值为0，标准差为1</small>
+            </div>
+            
+            <div class="form-group">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="show-cluster-details" name="show-cluster-details" checked>
+                    <label class="form-check-label" for="show-cluster-details">显示详细聚类信息</label>
+            </div>
+                <small class="form-text text-muted">包括簇中心、特征重要性等信息</small>
+        </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">执行聚类分析</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+            </div>
+        </form>
+        {% endif %}
+        </div>
+            </div>
+
+{% endblock %} 
+
+{% block scripts %}
+<!-- 分析工具特定脚本 -->
+<script src="{{ url_for('static', filename='js/analysis_tools.js') }}"></script>
+<!-- 引入Chart.js用于图表可视化 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- 引入D3.js用于网络可视化 -->
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<!-- 引入Plotly.js用于聚类可视化 -->
+<script src="https://cdn.plot.ly/plotly-2.12.1.min.js"></script>
+<script>
+    // 任何特定于页面的内联脚本可以放在这里
+</script>
+{% endblock %} 

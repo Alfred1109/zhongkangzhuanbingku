@@ -1,0 +1,24 @@
+{
+  "analysis_type": "clustering",
+  "timestamp": "2025-06-27T01:23:37.448370",
+  "parameters": {
+    "dataset_id": "1",
+    "variables": [
+      "年龄",
+      "住院天数"
+    ],
+    "algorithm": "K-Means",
+    "n_clusters": 3
+  },
+  "meta_info": {
+    "dataset_id": "1",
+    "variables": [
+      "年龄",
+      "住院天数"
+    ],
+    "algorithm": "K-Means",
+    "created": "2025-06-27T01:23:37.448355"
+  },
+  "cache_id": "clustering_436ef327006a1ba623541edc32fb289c_20250627012337_9d7309b0",
+  "expiry": "2025-07-04T01:23:37.448370"
+}

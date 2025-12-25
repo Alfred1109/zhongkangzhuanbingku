@@ -1,0 +1,33 @@
+# 数字水印系统配置文件
+
+# 加密设置
+encryption:
+  algorithm: "AES-256"          # 加密算法
+  key_size: 32                  # 密钥长度（字节）
+  iterations: 100000            # PBKDF2迭代次数
+
+# 水印设置
+watermark:
+  algorithm: "DCT"              # 水印算法：DCT 或 DWT
+  strength: 0.1                 # 水印强度 (0.01-1.0)
+  block_size: 8                 # DCT块大小
+  
+# 图像质量设置  
+quality:
+  preserve_quality: true        # 是否保持原始质量
+  compression_level: 95         # 压缩级别 (1-100)
+  
+# 视频设置
+video:
+  frame_interval: 30            # 水印嵌入帧间隔
+  codec: "h264"                 # 视频编码格式
+  
+# PDF设置
+pdf:
+  embed_in_text: false          # 是否在文本中嵌入
+  embed_in_images: true         # 是否在图像中嵌入
+  
+# 日志设置
+logging:
+  level: "INFO"                 # 日志级别：DEBUG, INFO, WARNING, ERROR
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s" 

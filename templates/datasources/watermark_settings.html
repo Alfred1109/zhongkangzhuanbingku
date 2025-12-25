@@ -1,0 +1,494 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}数据源水印设置 - {{ source.name }}{% endblock %}
+
+{% set use_full_width = True %}
+
+{% block extra_css %}
+<style>
+    .watermark-form {
+        background-color: #fff;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    
+    .form-section {
+        margin-bottom: 25px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .form-section:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+    
+    .section-title {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+    }
+    
+    .section-title i {
+        margin-right: 8px;
+        color: #3498db;
+    }
+    
+    .range-input {
+        position: relative;
+    }
+    
+    .range-value {
+        display: inline-block;
+        min-width: 50px;
+        padding: 4px 8px;
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        font-family: monospace;
+        font-size: 0.9em;
+        text-align: center;
+    }
+    
+    .help-text {
+        font-size: 0.85em;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    
+    .algorithm-option {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 10px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .algorithm-option:hover {
+        border-color: #3498db;
+        background-color: #f8f9fa;
+    }
+    
+    .algorithm-option.selected {
+        border-color: #3498db;
+        background-color: #e3f2fd;
+    }
+    
+    .algorithm-option input[type="radio"] {
+        margin-right: 10px;
+    }
+    
+    .watermark-preview {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        margin-top: 15px;
+    }
+</style>
+{% endblock %}
+
+{% block full_width_content %}
+<div class="content-title">
+    数据源水印设置 <i class="bi bi-shield-plus info-icon"></i>
+    <a href="{{ url_for('datasources.view_data_source', source_id=source.id) }}" class="float-end btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回数据源详情
+    </a>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        {{ source.name }} - 水印配置
+    </div>
+    <div class="info-box-content">
+        <div class="watermark-form">
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <!-- 基本设置 -->
+                <div class="form-section">
+                    <div class="section-title">
+                        <i class="bi bi-pencil-square"></i>
+                        基本设置
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label">水印内容 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="watermark_text" 
+                                       value="{{ config.watermark_text if config else '' }}" 
+                                       placeholder="请输入水印文本内容" required>
+                                <div class="help-text">
+                    此内容将嵌入到下载的文件中，用于标识数据来源<br>
+                    <small class="text-muted">
+                        <strong>支持嵌入式水印的格式：</strong><br>
+                        • 图像文件（jpg、png、bmp、tiff）、视频文件（mp4、avi、mov）、PDF文件 - 使用算法嵌入<br>
+                        • Excel文件（xlsx、xls）- 使用隐藏工作表和文档属性嵌入<br>
+                        <strong>其他格式：</strong>docx、csv等文件将在文件名中添加来源标识
+                    </small>
+                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">保护密码</label>
+                                <input type="password" class="form-control" name="password" 
+                                       placeholder="可选的加密密码">
+                                <div class="help-text">设置密码可提高水印安全性</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 水印类型设置 -->
+                <div class="form-section">
+                    <div class="section-title">
+                        <i class="bi bi-eye"></i>
+                        水印类型
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="algorithm-option {{ 'selected' if not config or config.watermark_type == 'invisible' else '' }}">
+                                <input type="radio" name="watermark_type" id="invisible" value="invisible" 
+                                       {{ 'checked' if not config or config.watermark_type == 'invisible' else '' }}>
+                                <label for="invisible" class="mb-0">
+                                    <strong>隐形水印</strong> (默认)<br>
+                                    <small class="text-muted">嵌入到文件内部，肉眼不可见，需要专用工具提取</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="algorithm-option {{ 'selected' if config and config.watermark_type == 'visible' else '' }}">
+                                <input type="radio" name="watermark_type" id="visible" value="visible"
+                                       {{ 'checked' if config and config.watermark_type == 'visible' else '' }}>
+                                <label for="visible" class="mb-0">
+                                    <strong>显式水印</strong><br>
+                                    <small class="text-muted">直接显示在图像或视频上，一眼可见，不影响内容查看</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="algorithm-option {{ 'selected' if config and config.watermark_type == 'both' else '' }}">
+                                <input type="radio" name="watermark_type" id="both" value="both"
+                                       {{ 'checked' if config and config.watermark_type == 'both' else '' }}>
+                                <label for="both" class="mb-0">
+                                    <strong>双重水印</strong> (推荐)<br>
+                                    <small class="text-muted">同时应用显式和隐形水印，提供最强保护</small>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 显式水印专用设置 -->
+                    <div id="visibleWatermarkSettings" style="display: none;">
+                        <hr class="my-3">
+                        <h6 class="text-muted mb-3">
+                            <i class="bi bi-gear"></i> 显式水印设置（全局平铺模式）
+                        </h6>
+                        
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i>
+                            <strong>平铺式水印</strong>：在整个图像/视频表面重复显示水印，即使部分区域被裁剪，其他位置的水印仍然保留，提供更强的保护效果。
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">透明度</label>
+                                    <div class="range-input">
+                                        <input type="range" class="form-range" name="visible_opacity" 
+                                               min="0.2" max="0.8" step="0.1" 
+                                               value="{{ config.visible_opacity if config else 0.6 }}"
+                                               oninput="updateOpacityValue(this.value)">
+                                        <span class="range-value" id="opacityValue">{{ config.visible_opacity if config else 0.6 }}</span>
+                                    </div>
+                                    <div class="help-text">建议0.4-0.7，既清晰可见又不过分影响内容</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">字体大小</label>
+                                    <div class="range-input">
+                                        <input type="range" class="form-range" name="visible_font_size" 
+                                               min="16" max="36" step="2" 
+                                               value="{{ config.visible_font_size if config else 24 }}"
+                                               oninput="updateFontSizeValue(this.value)">
+                                        <span class="range-value" id="fontSizeValue">{{ config.visible_font_size if config else 24 }}px</span>
+                                    </div>
+                                    <div class="help-text">适中大小既保证可读性又不过于突兀</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">水印角度</label>
+                                    <div class="form-text mb-2">
+                                        <i class="bi bi-arrow-up-right"></i> 
+                                        对角线倾斜（防裁剪设计）
+                                    </div>
+                                    <small class="text-muted">
+                                        • 图像：-30° 倾斜<br>
+                                        • 视频：-25° 倾斜<br>
+                                        • 自动优化显示效果
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="watermark-preview-info">
+                                    <h6 class="text-primary">
+                                        <i class="bi bi-grid-3x3"></i> 平铺效果说明
+                                    </h6>
+                                    <ul class="list-unstyled mb-0">
+                                        <li><i class="bi bi-check-circle text-success"></i> 全图覆盖：水印重复出现在整个图像表面</li>
+                                        <li><i class="bi bi-check-circle text-success"></i> 防裁剪：即使图像被裁剪，仍有其他水印可见</li>
+                                        <li><i class="bi bi-check-circle text-success"></i> 对角布局：-30°倾斜避免水平/垂直裁剪</li>
+                                        <li><i class="bi bi-check-circle text-success"></i> 智能间距：自动调整水印间距保证最佳效果</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 算法设置 -->
+                <div class="form-section" id="algorithmSettings">
+                    <div class="section-title">
+                        <i class="bi bi-cpu"></i>
+                        算法选择 <small class="text-muted">(仅用于隐形水印)</small>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="algorithm-option {{ 'selected' if not config or config.algorithm == 'DCT' else '' }}">
+                                <input type="radio" name="algorithm" id="dct" value="DCT" 
+                                       {{ 'checked' if not config or config.algorithm == 'DCT' else '' }}>
+                                <label for="dct" class="mb-0">
+                                    <strong>DCT算法</strong> (推荐)<br>
+                                    <small class="text-muted">适用于大多数图像和文档，抗压缩能力强</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="algorithm-option {{ 'selected' if config and config.algorithm == 'DWT' else '' }}">
+                                <input type="radio" name="algorithm" id="dwt" value="DWT"
+                                       {{ 'checked' if config and config.algorithm == 'DWT' else '' }}>
+                                <label for="dwt" class="mb-0">
+                                    <strong>DWT算法</strong><br>
+                                    <small class="text-muted">小波变换，适用于高质量图像处理</small>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 高级设置 -->
+                <div class="form-section">
+                    <div class="section-title">
+                        <i class="bi bi-sliders"></i>
+                        高级设置
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">水印强度</label>
+                                <div class="range-input">
+                                    <input type="range" class="form-range" name="strength" 
+                                           min="0.01" max="1.0" step="0.01" 
+                                           value="{{ config.strength if config else 0.1 }}"
+                                           oninput="updateStrengthValue(this.value)">
+                                    <span class="range-value" id="strengthValue">{{ config.strength if config else 0.1 }}</span>
+                                </div>
+                                <div class="help-text">数值越大水印越明显，但可能影响文件质量</div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">输出质量</label>
+                                <div class="range-input">
+                                    <input type="range" class="form-range" name="quality" 
+                                           min="60" max="100" step="1" 
+                                           value="{{ config.quality if config else 95 }}"
+                                           oninput="updateQualityValue(this.value)">
+                                    <span class="range-value" id="qualityValue">{{ config.quality if config else 95 }}%</span>
+                                </div>
+                                <div class="help-text">影响输出文件的压缩质量</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 启用设置 -->
+                <div class="form-section">
+                    <div class="section-title">
+                        <i class="bi bi-toggle-on"></i>
+                        启用状态
+                    </div>
+                    
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_enabled" id="enableWatermark"
+                               {{ 'checked' if not config or config.is_enabled else '' }}>
+                        <label class="form-check-label" for="enableWatermark">
+                            <strong>启用水印保护</strong>
+                        </label>
+                        <div class="help-text">启用后，此数据源的文件下载时将自动嵌入水印</div>
+                    </div>
+                </div>
+
+                <!-- 预览区域 -->
+                {% if config %}
+                <div class="watermark-preview">
+                    <h6><i class="bi bi-eye"></i> 当前配置预览</h6>
+                    <div class="row mb-2">
+                        <div class="col-md-4">
+                            <strong>水印内容：</strong>{{ config.watermark_text }}
+                        </div>
+                        <div class="col-md-2">
+                            <strong>类型：</strong>
+                            {% if config.watermark_type == 'visible' %}
+                                <span class="badge bg-info">显式水印</span>
+                            {% elif config.watermark_type == 'both' %}
+                                <span class="badge bg-warning">双重水印</span>
+                            {% else %}
+                                <span class="badge bg-primary">隐形水印</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-2">
+                            <strong>算法：</strong>{{ config.algorithm }}
+                        </div>
+                        <div class="col-md-2">
+                            <strong>强度：</strong>{{ config.strength }}
+                        </div>
+                        <div class="col-md-2">
+                            <strong>状态：</strong>
+                            {% if config.is_enabled %}
+                                <span class="badge bg-success">已启用</span>
+                            {% else %}
+                                <span class="badge bg-secondary">已禁用</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if config.watermark_type in ['visible', 'both'] %}
+                    <div class="row">
+                        <div class="col-md-3">
+                            <strong>显式位置：</strong>{{ config.visible_position or 'bottom_right' }}
+                        </div>
+                        <div class="col-md-3">
+                            <strong>透明度：</strong>{{ config.visible_opacity or 0.6 }}
+                        </div>
+                        <div class="col-md-3">
+                            <strong>字体大小：</strong>{{ config.visible_font_size or 24 }}px
+                        </div>
+                        <div class="col-md-3">
+                            <strong>质量：</strong>{{ config.quality }}%
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="row">
+                        <div class="col-md-12">
+                            <strong>质量：</strong>{{ config.quality }}%
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- 提交按钮 -->
+                <div class="text-end mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-check-circle"></i> 保存水印设置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateStrengthValue(value) {
+    document.getElementById('strengthValue').textContent = value;
+}
+
+function updateQualityValue(value) {
+    document.getElementById('qualityValue').textContent = value + '%';
+}
+
+function updateOpacityValue(value) {
+    document.getElementById('opacityValue').textContent = value;
+}
+
+function updateFontSizeValue(value) {
+    document.getElementById('fontSizeValue').textContent = value + 'px';
+}
+
+// 控制显式水印设置的显示/隐藏
+function toggleVisibleWatermarkSettings() {
+    const visibleRadio = document.getElementById('visible');
+    const bothRadio = document.getElementById('both');
+    const invisibleRadio = document.getElementById('invisible');
+    const visibleSettings = document.getElementById('visibleWatermarkSettings');
+    const algorithmSettings = document.getElementById('algorithmSettings');
+    
+    if (visibleRadio.checked || bothRadio.checked) {
+        visibleSettings.style.display = 'block';
+    } else {
+        visibleSettings.style.display = 'none';
+    }
+    
+    // 隐形水印时显示算法设置，纯显式水印时可以隐藏
+    if (invisibleRadio.checked || bothRadio.checked) {
+        algorithmSettings.style.display = 'block';
+    } else {
+        algorithmSettings.style.display = 'block'; // 始终显示，因为可能切换回来
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 算法选择和水印类型选择样式切换
+    const algorithmOptions = document.querySelectorAll('.algorithm-option');
+    
+    algorithmOptions.forEach(option => {
+        option.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) {
+                radio.checked = true;
+                
+                // 根据radio的name属性分组更新样式
+                const radioName = radio.name;
+                const sameNameOptions = document.querySelectorAll(`input[name="${radioName}"]`);
+                
+                sameNameOptions.forEach(sameRadio => {
+                    sameRadio.closest('.algorithm-option').classList.remove('selected');
+                });
+                
+                this.classList.add('selected');
+                
+                // 如果是水印类型选择，触发设置显示控制
+                if (radioName === 'watermark_type') {
+                    toggleVisibleWatermarkSettings();
+                }
+            }
+        });
+    });
+    
+    // 监听水印类型变化
+    const watermarkTypeRadios = document.querySelectorAll('input[name="watermark_type"]');
+    watermarkTypeRadios.forEach(radio => {
+        radio.addEventListener('change', toggleVisibleWatermarkSettings);
+    });
+    
+    // 初始化显示状态
+    toggleVisibleWatermarkSettings();
+});
+</script>
+{% endblock %} 

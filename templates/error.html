@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ error_title|default('错误') }} - 医学临床科研专病数据管理平台</title>
+    <link href="{{ url_for('static', filename='css/bootstrap-icons.css') }}" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .error-container {
+            width: 600px;
+            max-width: 90%;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            text-align: center;
+        }
+        .error-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        .error-code {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .error-title {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+        .error-message {
+            color: #666;
+            margin-bottom: 1.5rem;
+        }
+        .btn-back {
+            background-color: #0d6efd;
+            color: white;
+            padding: 0.5rem 2rem;
+            border: none;
+            border-radius: 5px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 1rem;
+        }
+        .btn-back:hover {
+            background-color: #0b5ed7;
+            color: white;
+        }
+        .footer {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background-color: #f8f9fa;
+            padding: 10px 0;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #6c757d;
+            border-top: 1px solid #dee2e6;
+        }
+        .error-400 { color: #fd7e14; }
+        .error-401 { color: #6f42c1; }
+        .error-403 { color: #dc3545; }
+        .error-404 { color: #0dcaf0; }
+        .error-500 { color: #dc3545; }
+        .error-default { color: #6c757d; }
+        
+        .error-details {
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            padding: 1rem;
+            margin-top: 1rem;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+        
+        .error-details ul {
+            margin-bottom: 0;
+            padding-left: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        {% if error_code == 400 %}
+            <div class="error-icon error-400"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="error-code">400</div>
+            <h1 class="error-title">{{ error_title|default('请求错误') }}</h1>
+            <p class="error-message">{{ error_message|default('您的请求包含无效参数或格式不正确') }}</p>
+            
+        {% elif error_code == 401 %}
+            <div class="error-icon error-401"><i class="bi bi-shield-lock-fill"></i></div>
+            <div class="error-code">401</div>
+            <h1 class="error-title">{{ error_title|default('未授权访问') }}</h1>
+            <p class="error-message">{{ error_message|default('您需要登录后才能访问此页面') }}</p>
+            
+        {% elif error_code == 403 %}
+            <div class="error-icon error-403"><i class="bi bi-slash-circle-fill"></i></div>
+            <div class="error-code">403</div>
+            <h1 class="error-title">{{ error_title|default('禁止访问') }}</h1>
+            <p class="error-message">{{ error_message|default('您没有权限访问此页面或资源') }}</p>
+            
+        {% elif error_code == 404 %}
+            <div class="error-icon error-404"><i class="bi bi-question-circle-fill"></i></div>
+            <div class="error-code">404</div>
+            <h1 class="error-title">{{ error_title|default('页面未找到') }}</h1>
+            <p class="error-message">{{ error_message|default('您请求的页面不存在或已被移除') }}</p>
+            
+        {% elif error_code == 500 %}
+            <div class="error-icon error-500"><i class="bi bi-x-octagon-fill"></i></div>
+            <div class="error-code">500</div>
+            <h1 class="error-title">{{ error_title|default('服务器错误') }}</h1>
+            <p class="error-message">{{ error_message|default('服务器遇到了一个错误，请稍后再试') }}</p>
+            
+        {% elif error_code == 'csrf' %}
+            <div class="error-icon error-400"><i class="bi bi-shield-exclamation"></i></div>
+            <h1 class="error-title">{{ error_title|default('CSRF验证失败') }}</h1>
+            <p class="error-message">{{ error_message|default(reason) }}</p>
+            <div class="error-details">
+                <p>可能的原因：</p>
+                <ul class="text-start">
+                    <li>会话已过期</li>
+                    <li>CSRF令牌缺失或无效</li>
+                    <li>浏览器未正确处理cookie</li>
+                </ul>
+            </div>
+            
+        {% else %}
+            <div class="error-icon error-default"><i class="bi bi-exclamation-circle-fill"></i></div>
+            <h1 class="error-title">{{ error_title|default('发生错误') }}</h1>
+            <p class="error-message">{{ error_message|default(reason) }}</p>
+        {% endif %}
+        
+        {% if show_details and details %}
+        <div class="error-details">
+            <p>详细信息：</p>
+            <p>{{ details }}</p>
+        </div>
+        {% endif %}
+        
+        {% if return_url %}
+            <a href="{{ return_url }}" class="btn-back">{{ return_text|default('返回') }}</a>
+        {% else %}
+            <a href="{{ url_for('index') }}" class="btn-back">返回首页</a>
+        {% endif %}
+    </div>
+    
+    <footer class="footer">
+        <div class="container">
+            <p class="mb-0">备案号：<a href="https://beian.miit.gov.cn/" target="_blank">京ICP备2025125982号-2</a></p>
+        </div>
+    </footer>
+</body>
+</html> 

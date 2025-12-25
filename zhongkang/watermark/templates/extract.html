@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}提取水印 - 数字水印系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0">
+                    <i class="fas fa-search"></i> 提取水印
+                </h3>
+                <small>从含水印的文件中提取隐藏信息</small>
+            </div>
+            <div class="card-body">
+                {% if success %}
+                    <div class="alert alert-success">
+                        <h5><i class="fas fa-check-circle"></i> 水印提取成功！</h5>
+                        <div class="card mt-3">
+                            <div class="card-body">
+                                <h6 class="card-title">提取的水印内容:</h6>
+                                <p class="card-text fs-5 text-primary">{{ watermark_text }}</p>
+                            </div>
+                        </div>
+                        <a href="{{ url_for('extract_watermark') }}" class="btn btn-outline-primary mt-3">
+                            <i class="fas fa-search"></i> 继续提取
+                        </a>
+                    </div>
+                {% else %}
+                    <form method="POST" enctype="multipart/form-data">
+                        <!-- 文件上传 -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-file-upload"></i> 选择含水印的文件
+                            </label>
+                            <div class="file-upload">
+                                <input type="file" class="form-control" name="file" required 
+                                       accept=".jpg,.jpeg,.png,.bmp,.tiff,.tif,.mp4,.avi,.mov,.mkv,.pdf">
+                                <div class="mt-2">
+                                    <i class="fas fa-search text-muted" style="font-size: 2rem;"></i>
+                                    <p class="text-muted mb-0">选择要提取水印的文件</p>
+                                    <small class="text-muted">支持图片、视频、PDF文件</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 解密密码 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-key"></i> 解密密码 (如果设置了密码)
+                            </label>
+                            <input type="password" class="form-control" name="password" 
+                                   placeholder="输入水印加密时使用的密码">
+                            <small class="text-muted">如果水印没有设置密码，请留空</small>
+                        </div>
+
+                        <!-- 算法设置 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-cogs"></i> 提取算法
+                            </label>
+                            <select class="form-select" name="algorithm">
+                                <option value="DCT">DCT (推荐)</option>
+                                <option value="DWT">DWT</option>
+                            </select>
+                            <small class="text-muted">请选择与嵌入时相同的算法</small>
+                        </div>
+
+                        <!-- 提示信息 -->
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>提示：</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>请确保选择了正确的算法（与嵌入时相同）</li>
+                                <li>如果水印设置了密码，请输入正确的密码</li>
+                                <li>系统支持盲检测，无需提供原始文件</li>
+                            </ul>
+                        </div>
+
+                        <!-- 提交按钮 -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-search"></i> 提取水印
+                            </button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

@@ -1,0 +1,297 @@
+<!-- 7. 时间序列分析工具参数表单 -->
+<div class="clinical-info-box sidebar-box tool-params" id="time_series-params" style="display: none;">
+    <div class="info-box-title">
+        <i class="bi bi-clock-history"></i> 时间序列分析参数
+    </div>
+    <div class="info-box-content">
+        <div class="tool-description">
+            <p>配置时间序列分析参数，选择时间变量和分析方法。</p>
+        </div>
+        
+        {% if not available_datasets or available_datasets|length == 0 %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> 未找到可用的数据集，请联系管理员或创建新的数据集。
+        </div>
+        {% else %}
+        <form class="analysis-form" id="time_series-form">
+            <div class="form-group">
+                <label for="time_series-dataset-select">选择数据集</label>
+                <select class="form-control" id="time_series-dataset-select" required>
+                    <option value="">-- 请选择数据集 --</option>
+                    {% for dataset in available_datasets %}
+                    <option value="{{ dataset.id }}">
+                        {{ dataset.name|default('未命名数据集-' + dataset.id|string) }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="time_series-time-var">时间变量 <span class="text-danger">*</span></label>
+                <select class="form-control" id="time_series-time-var" required>
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+                <small class="form-text text-muted">选择表示时间的变量（日期或时间戳）</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="time_series-value-var">值变量 <span class="text-danger">*</span></label>
+                <select class="form-control" id="time_series-value-var" required>
+                    <option value="">-- 请先选择数据集 --</option>
+                </select>
+                <small class="form-text text-muted">要分析的时间序列值</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="time_series-frequency">数据频率</label>
+                <select class="form-control" id="time_series-frequency">
+                    <option value="auto">自动检测</option>
+                    <option value="D">每日 (D)</option>
+                    <option value="W">每周 (W)</option>
+                    <option value="M">每月 (M)</option>
+                    <option value="Q">每季度 (Q)</option>
+                    <option value="Y">每年 (Y)</option>
+                    <option value="H">每小时 (H)</option>
+                    <option value="min">每分钟 (min)</option>
+                </select>
+                <small class="form-text text-muted">指定时间序列的频率</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="time_series-method-select">时间序列分析方法</label>
+                <select class="form-control" id="time_series-method-select" required>
+                    <option value="">-- 选择时间序列分析方法 --</option>
+                    <option value="decomposition">时间序列分解</option>
+                    <option value="arima">ARIMA模型</option>
+                    <option value="sarimax">SARIMAX模型</option>
+                    <option value="prophet">Prophet模型</option>
+                    <option value="exponential_smoothing">指数平滑法</option>
+                </select>
+            </div>
+            
+            <!-- 预处理选项 -->
+            <div class="card mb-3">
+                <div class="card-header">预处理选项</div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="handle-missing" checked>
+                            <label class="custom-control-label" for="handle-missing">自动处理缺失值</label>
+                        </div>
+                        <small class="form-text text-muted">使用插值方法填充缺失值</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="remove-outliers">
+                            <label class="custom-control-label" for="remove-outliers">移除异常值</label>
+                        </div>
+                        <small class="form-text text-muted">使用IQR或Z-score方法检测和处理异常值</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="transformation">数据变换</label>
+                        <select class="form-control" id="transformation">
+                            <option value="none">无变换</option>
+                            <option value="log">对数变换</option>
+                            <option value="sqrt">平方根变换</option>
+                            <option value="diff">差分</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模型特定参数 - ARIMA -->
+            <div id="arima-params" class="model-specific-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">ARIMA模型参数</div>
+                    <div class="card-body">
+                        <div class="form-row">
+                            <div class="col">
+                                <label for="arima-p">p (AR阶数)</label>
+                                <input type="number" class="form-control" id="arima-p" value="1" min="0" max="5">
+                            </div>
+                            <div class="col">
+                                <label for="arima-d">d (差分阶数)</label>
+                                <input type="number" class="form-control" id="arima-d" value="1" min="0" max="2">
+                            </div>
+                            <div class="col">
+                                <label for="arima-q">q (MA阶数)</label>
+                                <input type="number" class="form-control" id="arima-q" value="1" min="0" max="5">
+                            </div>
+                        </div>
+                        <div class="form-group mt-3">
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" id="arima-auto">
+                                <label class="custom-control-label" for="arima-auto">自动参数选择</label>
+                            </div>
+                            <small class="form-text text-muted">使用AIC或BIC准则自动选择最佳参数</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模型特定参数 - SARIMAX -->
+            <div id="sarimax-params" class="model-specific-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">SARIMAX模型参数</div>
+                    <div class="card-body">
+                        <div class="form-row">
+                            <div class="col">
+                                <label for="sarimax-p">p</label>
+                                <input type="number" class="form-control" id="sarimax-p" value="1" min="0" max="5">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-d">d</label>
+                                <input type="number" class="form-control" id="sarimax-d" value="1" min="0" max="2">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-q">q</label>
+                                <input type="number" class="form-control" id="sarimax-q" value="1" min="0" max="5">
+                            </div>
+                        </div>
+                        <div class="form-row mt-3">
+                            <div class="col">
+                                <label for="sarimax-P">季节性P</label>
+                                <input type="number" class="form-control" id="sarimax-P" value="0" min="0" max="5">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-D">季节性D</label>
+                                <input type="number" class="form-control" id="sarimax-D" value="0" min="0" max="1">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-Q">季节性Q</label>
+                                <input type="number" class="form-control" id="sarimax-Q" value="0" min="0" max="5">
+                            </div>
+                            <div class="col">
+                                <label for="sarimax-m">季节周期</label>
+                                <input type="number" class="form-control" id="sarimax-m" value="12" min="0" max="366">
+                            </div>
+                        </div>
+                        <div class="form-group mt-3">
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" id="sarimax-auto">
+                                <label class="custom-control-label" for="sarimax-auto">自动参数选择</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模型特定参数 - Prophet -->
+            <div id="prophet-params" class="model-specific-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">Prophet模型参数</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="prophet-growth">增长模式</label>
+                            <select class="form-control" id="prophet-growth">
+                                <option value="linear">线性</option>
+                                <option value="logistic">逻辑曲线</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="prophet-seasonality">季节性模式</label>
+                            <select class="form-control" id="prophet-seasonality">
+                                <option value="additive">加法模型</option>
+                                <option value="multiplicative">乘法模型</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>季节性组件</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="prophet-daily" checked>
+                                <label class="form-check-label" for="prophet-daily">日内模式</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="prophet-weekly" checked>
+                                <label class="form-check-label" for="prophet-weekly">周内模式</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="prophet-yearly" checked>
+                                <label class="form-check-label" for="prophet-yearly">年内模式</label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="prophet-holidays">包含节假日效应</label>
+                            <select class="form-control" id="prophet-holidays">
+                                <option value="none">不考虑节假日</option>
+                                <option value="CN">中国节假日</option>
+                                <option value="US">美国节假日</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模型特定参数 - 指数平滑 -->
+            <div id="exponential-params" class="model-specific-params" style="display: none;">
+                <div class="card mb-3">
+                    <div class="card-header">指数平滑法参数</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="exp-smooth-type">模型类型</label>
+                            <select class="form-control" id="exp-smooth-type">
+                                <option value="simple">简单指数平滑</option>
+                                <option value="holt">Holt线性趋势</option>
+                                <option value="holt_winters" selected>Holt-Winters季节性模型</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="exp-smooth-seasonal">季节性组件</label>
+                            <select class="form-control" id="exp-smooth-seasonal">
+                                <option value="add">加法季节性</option>
+                                <option value="mul">乘法季节性</option>
+                                <option value="none">无季节性</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="exp-season-periods">季节周期长度</label>
+                            <input type="number" class="form-control" id="exp-season-periods" value="12" min="2" max="365">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 预测设置 -->
+            <div class="card mb-3">
+                <div class="card-header">预测设置</div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="forecast-horizon">预测期数</label>
+                        <input type="number" class="form-control" id="forecast-horizon" value="24" min="1" max="1000">
+                        <small class="form-text text-muted">向未来预测的期数</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confidence-level">置信区间</label>
+                        <select class="form-control" id="confidence-level">
+                            <option value="0.80">80%</option>
+                            <option value="0.90">90%</option>
+                            <option value="0.95" selected>95%</option>
+                            <option value="0.99">99%</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="enable-validation" checked>
+                            <label class="custom-control-label" for="enable-validation">启用交叉验证</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="clinical-button">执行时间序列分析</button>
+                <button type="button" class="clinical-button secondary">重置</button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</div> 

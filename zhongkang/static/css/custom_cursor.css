@@ -1,0 +1,169 @@
+/* 自定义光标样式 */
+:root {
+    /* 从clinical_theme.css继承颜色变量 */
+    --primary-blue: #6699CC;
+    --secondary-blue: #336699;
+    --header-blue: #7CA0C7;
+    --light-blue: #DDE5F2;
+    --light-gray: #f8f9fa;
+    --border-gray: #D9D9D9;
+    --yellow-highlight: #FFEC8B;
+    --green-success: #9ACD32;
+    --text-dark: #333333;
+    --text-light: #666666;
+    --orange-highlight: #FF8C00;
+    
+    /* 光标颜色变量 */
+    --cursor-color: var(--primary-blue);
+    --cursor-hover-color: var(--secondary-blue);
+    --cursor-disabled-color: var(--text-light);
+    --button-hover-color: var(--orange-highlight);
+}
+
+/* 基本光标样式 */
+body {
+    cursor: default;
+}
+
+/* 使用CSS自定义属性创建彩色光标 */
+/* 链接光标 */
+a, button, .btn, [role="button"], [type="button"], [type="submit"], [type="reset"] {
+    cursor: pointer;
+}
+
+/* 链接和按钮悬停效果 - 简化版本 */
+a:hover, button:hover, .btn:hover, [role="button"]:hover, 
+[type="button"]:hover, [type="submit"]:hover, [type="reset"]:hover {
+    /* 链接悬停时改变颜色 */
+    color: var(--cursor-hover-color);
+}
+
+/* 按钮悬停时图标颜色变化 */
+.btn:hover i.bi, 
+button:hover i.bi, 
+[role="button"]:hover i.bi, 
+[type="button"]:hover i.bi, 
+[type="submit"]:hover i.bi, 
+[type="reset"]:hover i.bi {
+    color: var(--button-hover-color);
+}
+
+/* 普通按钮悬停文字颜色 */
+.btn:not(.btn-primary):hover {
+    color: var(--button-hover-color) !important;
+}
+
+/* 特定按钮类型悬停效果 */
+.btn-primary:hover, .btn-primary:hover i.bi {
+    color: #fff !important;
+}
+
+/* 登录页面特殊效果 */
+.login-form .input-group:hover .input-group-text i.bi {
+    color: var(--button-hover-color);
+}
+
+.login-form .refresh-captcha:hover {
+    color: var(--button-hover-color);
+}
+
+.role-icons .role-icon:hover {
+    color: var(--button-hover-color);
+}
+
+/* 输入框光标 */
+input, textarea, select {
+    cursor: text;
+    caret-color: var(--cursor-color); /* 设置输入框光标颜色 */
+}
+
+input:focus, textarea:focus, select:focus {
+    outline-color: var(--cursor-color); /* 设置输入框聚焦时的轮廓颜色 */
+}
+
+/* 禁用元素光标 */
+button:disabled, input:disabled, textarea:disabled, select:disabled, 
+.disabled, [disabled], .btn.disabled, .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    color: var(--cursor-disabled-color);
+}
+
+/* 可调整大小元素的光标 */
+.resizable {
+    cursor: move;
+}
+.resizable-e, .ui-resizable-e {
+    cursor: e-resize;
+}
+.resizable-w, .ui-resizable-w {
+    cursor: w-resize;
+}
+.resizable-n, .ui-resizable-n {
+    cursor: n-resize;
+}
+.resizable-s, .ui-resizable-s {
+    cursor: s-resize;
+}
+.resizable-ne, .ui-resizable-ne {
+    cursor: ne-resize;
+}
+.resizable-nw, .ui-resizable-nw {
+    cursor: nw-resize;
+}
+.resizable-se, .ui-resizable-se {
+    cursor: se-resize;
+}
+.resizable-sw, .ui-resizable-sw {
+    cursor: sw-resize;
+}
+
+/* 帮助光标 */
+.help, [data-toggle="tooltip"], [data-bs-toggle="tooltip"] {
+    cursor: help;
+}
+
+/* 等待光标 */
+.loading, .processing {
+    cursor: wait;
+}
+
+/* 文本选择光标 */
+.text-select {
+    cursor: text;
+}
+
+/* 禁止光标 */
+.no-drop {
+    cursor: no-drop;
+}
+
+/* 抓取光标 */
+.grab {
+    cursor: grab;
+}
+.grabbing {
+    cursor: grabbing;
+}
+
+/* 缩放光标 */
+.zoom-in {
+    cursor: zoom-in;
+}
+.zoom-out {
+    cursor: zoom-out;
+}
+
+/* 自定义选择文本颜色 */
+::selection {
+    background-color: var(--light-blue);
+    color: var(--text-dark);
+}
+
+/* 移除了复杂的伪元素跟随效果 */
+/* 自定义光标 - 如果需要，可以使用自定义图片作为光标 */
+/*
+.custom-cursor {
+    cursor: url('/static/images/custom-cursor.png'), auto;
+}
+*/ 

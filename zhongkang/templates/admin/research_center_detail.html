@@ -1,0 +1,346 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}研究中心详情 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-section {
+        margin-bottom: 2rem;
+    }
+    .detail-header {
+        border-bottom: 1px solid #dee2e6;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .detail-label {
+        font-weight: bold;
+        color: #495057;
+    }
+    .center-id-badge {
+        background-color: #0056b3;
+        color: white;
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+    }
+    .status-badge {
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+    }
+    .status-active {
+        background-color: #28a745;
+        color: white;
+    }
+    .status-inactive {
+        background-color: #dc3545;
+        color: white;
+    }
+    .stats-card {
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .stats-card-blue {
+        background-color: #e7f5ff;
+        border-left: 4px solid #0056b3;
+    }
+    .stats-card-green {
+        background-color: #e8f5e9;
+        border-left: 4px solid #28a745;
+    }
+    .stats-card-orange {
+        background-color: #fff3e0;
+        border-left: 4px solid #ff9800;
+    }
+    .stats-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="clinical-content-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2><i class="bi bi-building"></i> 研究中心详情</h2>
+        <div>
+            <a href="{{ url_for('admin.admin_research_centers') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+            <button class="btn btn-outline-primary btn-sm ms-2" onclick="editCenter('{{ center.id }}')">
+                <i class="bi bi-pencil"></i> 编辑中心
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-content-body">
+    <div class="row">
+        <div class="col-md-8">
+            <!-- 基本信息 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">基本信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="detail-label">中心编号</div>
+                            <div><span class="center-id-badge">{{ center.center_id }}</span></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-label">中心名称</div>
+                            <div>{{ center.name }}</div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="detail-label">科室</div>
+                            <div>{{ center.department or '未设置' }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-label">负责人</div>
+                            <div>{{ center.manager }}</div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="detail-label">状态</div>
+                            <div>
+                                {% if center.status == 'active' %}
+                                <span class="status-badge status-active">活跃</span>
+                                {% else %}
+                                <span class="status-badge status-inactive">停用</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-label">创建时间</div>
+                            <div>{{ center.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="detail-label">描述</div>
+                        <div>{{ center.description or '暂无描述' }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 联系信息 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">联系信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="detail-label">联系邮箱</div>
+                            <div>{{ center.contact_email or '未设置' }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-label">联系电话</div>
+                            <div>{{ center.contact_phone or '未设置' }}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="detail-label">地址</div>
+                        <div>{{ center.address or '未设置' }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 关联项目列表 -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">关联项目</h5>
+                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+                        <i class="bi bi-plus-circle"></i> 添加项目
+                    </button>
+                </div>
+                <div class="card-body">
+                    {% if center_projects %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>项目编号</th>
+                                    <th>项目名称</th>
+                                    <th>负责人</th>
+                                    <th>开始日期</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for project in center_projects %}
+                                <tr>
+                                    <td>{{ project.project_id }}</td>
+                                    <td>{{ project.name }}</td>
+                                    <td>{{ project.manager }}</td>
+                                    <td>{{ project.start_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        {% if project.status == 'active' %}
+                                        <span class="badge bg-success">进行中</span>
+                                        {% elif project.status == 'completed' %}
+                                        <span class="badge bg-primary">已完成</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">未开始</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('project_detail', project_id=project.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-folder-x" style="font-size: 2rem; color: #6c757d;"></i>
+                        <p class="mt-2">暂无关联项目</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- 统计信息 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">统计信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="stats-card stats-card-blue">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <div class="text-muted">关联项目</div>
+                                <div class="stats-number">{{ stats.projects_count }}</div>
+                            </div>
+                            <div>
+                                <i class="bi bi-folder" style="font-size: 2rem; color: #0056b3;"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stats-card stats-card-green">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <div class="text-muted">病例数量</div>
+                                <div class="stats-number">{{ stats.cases_count }}</div>
+                            </div>
+                            <div>
+                                <i class="bi bi-file-medical" style="font-size: 2rem; color: #28a745;"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stats-card stats-card-orange">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <div class="text-muted">研究人员</div>
+                                <div class="stats-number">{{ stats.researchers_count }}</div>
+                            </div>
+                            <div>
+                                <i class="bi bi-people" style="font-size: 2rem; color: #ff9800;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最近活动 -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">最近活动</h5>
+                </div>
+                <div class="card-body">
+                    {% if activities %}
+                    <div class="activity-timeline">
+                        {% for activity in activities %}
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="bi bi-{{ activity.icon }}"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">{{ activity.title }}</div>
+                                <div class="activity-time text-muted">{{ activity.time }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-calendar-x" style="font-size: 2rem; color: #6c757d;"></i>
+                        <p class="mt-2">暂无活动记录</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加项目模态框 -->
+<div class="modal fade" id="addProjectModal" tabindex="-1" aria-labelledby="addProjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addProjectModalLabel">关联项目</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addProjectForm" method="post" action="{{ url_for('admin.add_center_project', center_id=center.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="project_id" class="form-label">选择项目</label>
+                        <select class="form-select" id="project_id" name="project_id" required>
+                            <option value="" selected disabled>-- 请选择项目 --</option>
+                            {% for project in available_projects %}
+                            <option value="{{ project.id }}">{{ project.name }} ({{ project.project_id }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="submit" form="addProjectForm" class="btn btn-primary">关联</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function editCenter(id) {
+        // 通过AJAX获取中心信息并填充编辑表单
+        fetch("{{ url_for('admin.get_research_center') }}?id=" + id)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('edit_center_id').value = data.id;
+                document.getElementById('edit_center_code').value = data.center_id;
+                document.getElementById('edit_name').value = data.name;
+                document.getElementById('edit_department').value = data.department;
+                document.getElementById('edit_manager').value = data.manager;
+                document.getElementById('edit_description').value = data.description;
+                document.getElementById('edit_contact_email').value = data.contact_email;
+                document.getElementById('edit_contact_phone').value = data.contact_phone;
+                document.getElementById('edit_address').value = data.address;
+                document.getElementById('edit_status').value = data.status;
+                
+                // 打开编辑模态框
+                var editModal = new bootstrap.Modal(document.getElementById('editCenterModal'));
+                editModal.show();
+            })
+            .catch(error => {
+                console.error('获取中心信息失败:', error);
+                alert('获取中心信息失败，请重试');
+            });
+    }
+</script>
+{% endblock %} 

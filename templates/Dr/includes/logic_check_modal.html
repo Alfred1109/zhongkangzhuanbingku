@@ -1,0 +1,232 @@
+<!-- 逻辑核查模态框 -->
+<div class="modal fade" id="logicCheckModal" tabindex="-1" aria-labelledby="logicCheckModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="logicCheckModalLabel">
+                    <i class="bi bi-check2-square"></i> <span id="logicCheckDatasetName"></span> - 逻辑核查
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="logic-check-loading text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">核查中...</span>
+                    </div>
+                    <p class="mt-2">正在进行数据逻辑核查，请稍候...</p>
+                </div>
+                
+                <div class="logic-check-results d-none">
+                    <!-- 核查统计信息 -->
+                    <div class="logic-check-summary mb-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title"><i class="bi bi-info-circle"></i> 核查结果概览</h6>
+                                <div class="row mt-3">
+                                    <div class="col-md-3 text-center mb-3">
+                                        <div class="stats-item">
+                                            <div class="stats-value" id="totalRecordsChecked">0</div>
+                                            <div class="stats-label">总记录数</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 text-center mb-3">
+                                        <div class="stats-item">
+                                            <div class="stats-value text-success" id="validRecordsCount">0</div>
+                                            <div class="stats-label">有效记录数</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 text-center mb-3">
+                                        <div class="stats-item">
+                                            <div class="stats-value text-danger" id="invalidRecordsCount">0</div>
+                                            <div class="stats-label">异常记录数</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 text-center mb-3">
+                                        <div class="stats-item">
+                                            <div class="stats-value text-warning" id="logicErrorsCount">0</div>
+                                            <div class="stats-label">逻辑错误数</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 逻辑错误列表 -->
+                    <div class="logic-errors-container">
+                        <h6 class="mb-3">逻辑错误明细</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped table-hover" id="logicErrorsTable">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">记录ID</th>
+                                        <th scope="col">字段</th>
+                                        <th scope="col">当前值</th>
+                                        <th scope="col">错误类型</th>
+                                        <th scope="col">建议修改</th>
+                                        <th scope="col">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logicErrorsTableBody">
+                                    <!-- 将动态填充 -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div id="noErrorsMessage" class="alert alert-success d-none">
+                            <i class="bi bi-check-circle-fill me-2"></i> 恭喜！数据集中未发现逻辑错误。
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary d-none" id="generateReportBtn">
+                    <i class="bi bi-file-earmark-text"></i> 生成核查报告
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改数据模态框 -->
+<div class="modal fade" id="editDataModal" tabindex="-1" aria-labelledby="editDataModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editDataModalLabel">修改数据</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editDataForm">
+                    <input type="hidden" id="editRecordId" name="record_id">
+                    <input type="hidden" id="editDatasetId" name="dataset_id">
+                    <input type="hidden" id="editFieldName" name="field_name">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label for="currentValue" class="form-label">当前值</label>
+                        <input type="text" class="form-control" id="currentValue" disabled>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="newValue" class="form-label">新值</label>
+                        <input type="text" class="form-control" id="newValue" name="new_value" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="editReason" class="form-label">修改原因</label>
+                        <select class="form-select" id="editReason" name="reason">
+                            <option value="逻辑错误">逻辑错误</option>
+                            <option value="数据录入错误">数据录入错误</option>
+                            <option value="正确数据">正确数据（逻辑规则误报）</option>
+                            <option value="其他原因">其他原因</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="saveEditBtn">保存修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 报告生成模态框 -->
+<div class="modal fade" id="reportModal" tabindex="-1" aria-labelledby="reportModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reportModalLabel">核查报告</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="reportContent">
+                <!-- 报告内容将在这里显示 -->
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">生成报告中...</span>
+                    </div>
+                    <p>正在生成核查报告，请稍候...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary me-2" id="downloadPdfBtn">
+                    <i class="bi bi-file-pdf"></i> 下载PDF
+                </button>
+                <button type="button" class="btn btn-primary" id="downloadReportBtn">
+                    <i class="bi bi-download"></i> 下载HTML
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 逻辑核查样式 */
+.stats-item {
+    padding: 10px;
+    border-radius: 8px;
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+}
+
+.stats-value {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.stats-label {
+    font-size: 14px;
+    color: #6c757d;
+}
+
+#logicErrorsTable {
+    font-size: 14px;
+}
+
+.action-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+}
+
+.logic-error-row {
+    transition: background-color 0.3s;
+}
+
+.logic-error-row:hover {
+    background-color: #f1f8ff !important;
+}
+
+.error-type-critical {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.error-type-warning {
+    color: #ffc107;
+    font-weight: bold;
+}
+
+.error-type-info {
+    color: #0dcaf0;
+    font-weight: bold;
+}
+
+.current-value-cell {
+    font-family: monospace;
+    background-color: #fff8f8;
+    padding: 2px 5px;
+    border-radius: 3px;
+    border: 1px solid #ffe0e0;
+}
+
+.suggested-value-cell {
+    font-family: monospace;
+    background-color: #f0fff0;
+    padding: 2px 5px;
+    border-radius: 3px;
+    border: 1px solid #d0f0d0;
+}
+</style> 

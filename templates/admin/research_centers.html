@@ -1,0 +1,314 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}多中心管理 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block extra_css %}
+<style>
+    .center-id {
+        font-weight: bold;
+        color: #0056b3;
+    }
+    .center-actions {
+        white-space: nowrap;
+    }
+    .center-status-active {
+        color: #28a745;
+    }
+    .center-status-inactive {
+        color: #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="clinical-content-header">
+    <h2><i class="bi bi-building"></i> 多中心管理</h2>
+    <p>管理研究中心信息，包括中心编号、名称、科室、负责人等</p>
+</div>
+
+<div class="clinical-content-body">
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>研究中心列表</span>
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCenterModal">
+                <i class="bi bi-plus-circle"></i> 新增研究中心
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>中心编号</th>
+                            <th>中心名称</th>
+                            <th>科室</th>
+                            <th>负责人</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for center in centers %}
+                        <tr>
+                            <td class="center-id">{{ center.center_id }}</td>
+                            <td>{{ center.name }}</td>
+                            <td>{{ center.department }}</td>
+                            <td>{{ center.manager }}</td>
+                            <td>
+                                {% if center.status == 'active' %}
+                                <span class="center-status-active"><i class="bi bi-check-circle"></i> 活跃</span>
+                                {% else %}
+                                <span class="center-status-inactive"><i class="bi bi-x-circle"></i> 停用</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ center.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td class="center-actions">
+                                <button class="btn btn-sm btn-outline-primary" 
+                                        onclick="viewCenter('{{ center.id }}')" 
+                                        title="查看详情">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary" 
+                                        onclick="editCenter('{{ center.id }}')" 
+                                        title="编辑">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" 
+                                        onclick="deleteCenter('{{ center.id }}')" 
+                                        title="删除">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新增研究中心模态框 -->
+<div class="modal fade" id="addCenterModal" tabindex="-1" aria-labelledby="addCenterModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addCenterModalLabel">新增研究中心</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addCenterForm" method="post" action="{{ url_for('admin.add_research_center') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="center_id" class="form-label">中心编号</label>
+                            <input type="text" class="form-control" id="center_id" name="center_id" value="{{ next_center_id }}" readonly>
+                            <small class="text-muted">编号自动生成，不可修改</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">中心名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="department" class="form-label">科室</label>
+                            <input type="text" class="form-control" id="department" name="department">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="manager" class="form-label">负责人 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="manager" name="manager" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">描述</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="contact_email" class="form-label">联系邮箱</label>
+                            <input type="email" class="form-control" id="contact_email" name="contact_email">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="contact_phone" class="form-label">联系电话</label>
+                            <input type="text" class="form-control" id="contact_phone" name="contact_phone">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="address" class="form-label">地址</label>
+                        <input type="text" class="form-control" id="address" name="address">
+                    </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label">状态</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="active" selected>活跃</option>
+                            <option value="inactive">停用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="submit" form="addCenterForm" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑研究中心模态框 -->
+<div class="modal fade" id="editCenterModal" tabindex="-1" aria-labelledby="editCenterModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editCenterModalLabel">编辑研究中心</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editCenterForm" method="post" action="{{ url_for('admin.edit_research_center') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" id="edit_center_id" name="id">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="edit_center_code" class="form-label">中心编号</label>
+                            <input type="text" class="form-control" id="edit_center_code" name="center_id" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="edit_name" class="form-label">中心名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_name" name="name" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="edit_department" class="form-label">科室</label>
+                            <input type="text" class="form-control" id="edit_department" name="department">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="edit_manager" class="form-label">负责人 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_manager" name="manager" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_description" class="form-label">描述</label>
+                        <textarea class="form-control" id="edit_description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="edit_contact_email" class="form-label">联系邮箱</label>
+                            <input type="email" class="form-control" id="edit_contact_email" name="contact_email">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="edit_contact_phone" class="form-label">联系电话</label>
+                            <input type="text" class="form-control" id="edit_contact_phone" name="contact_phone">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_address" class="form-label">地址</label>
+                        <input type="text" class="form-control" id="edit_address" name="address">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_status" class="form-label">状态</label>
+                        <select class="form-select" id="edit_status" name="status">
+                            <option value="active">活跃</option>
+                            <option value="inactive">停用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="submit" form="editCenterForm" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteCenterModal" tabindex="-1" aria-labelledby="deleteCenterModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteCenterModalLabel">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除该研究中心吗？此操作不可逆。</p>
+                <p>中心编号: <span id="delete_center_id" class="fw-bold"></span></p>
+                <p>中心名称: <span id="delete_center_name" class="fw-bold"></span></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form id="deleteCenterForm" method="post" action="{{ url_for('admin.delete_research_center', center_id=0) }}" onsubmit="updateDeleteAction(this)">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" id="delete_center_input" name="id">
+                    <button type="submit" class="btn btn-danger">确认删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function viewCenter(id) {
+        // 实现查看详情功能，可以跳转到详情页或打开模态框
+        window.location.href = "{{ url_for('admin.admin_research_center_detail', center_id=0) }}".replace('0', id);
+    }
+    
+    function editCenter(id) {
+        // 通过AJAX获取中心信息并填充编辑表单
+        fetch("{{ url_for('admin.get_research_center') }}?id=" + id)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('edit_center_id').value = data.id;
+                document.getElementById('edit_center_code').value = data.center_id;
+                document.getElementById('edit_name').value = data.name;
+                document.getElementById('edit_department').value = data.department;
+                document.getElementById('edit_manager').value = data.manager;
+                document.getElementById('edit_description').value = data.description;
+                document.getElementById('edit_contact_email').value = data.contact_email;
+                document.getElementById('edit_contact_phone').value = data.contact_phone;
+                document.getElementById('edit_address').value = data.address;
+                document.getElementById('edit_status').value = data.status;
+                
+                // 打开编辑模态框
+                var editModal = new bootstrap.Modal(document.getElementById('editCenterModal'));
+                editModal.show();
+            })
+            .catch(error => {
+                console.error('获取中心信息失败:', error);
+                alert('获取中心信息失败，请重试');
+            });
+    }
+    
+    function deleteCenter(id) {
+        // 通过AJAX获取中心信息并填充删除确认模态框
+        fetch("{{ url_for('admin.get_research_center') }}?id=" + id)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('delete_center_input').value = data.id;
+                document.getElementById('delete_center_id').textContent = data.center_id;
+                document.getElementById('delete_center_name').textContent = data.name;
+                
+                // 更新删除表单的action URL
+                var form = document.getElementById('deleteCenterForm');
+                form.action = "{{ url_for('admin.delete_research_center', center_id=0) }}".replace('0', data.id);
+                
+                // 打开删除确认模态框
+                var deleteModal = new bootstrap.Modal(document.getElementById('deleteCenterModal'));
+                deleteModal.show();
+            })
+            .catch(error => {
+                console.error('获取中心信息失败:', error);
+                alert('获取中心信息失败，请重试');
+            });
+    }
+    
+    function updateDeleteAction(form) {
+        var centerId = document.getElementById('delete_center_input').value;
+        form.action = "{{ url_for('admin.delete_research_center', center_id=0) }}".replace('0', centerId);
+        return true;
+    }
+</script>
+{% endblock %} 

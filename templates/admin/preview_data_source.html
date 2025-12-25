@@ -1,0 +1,337 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}预览数据源 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block extra_css %}
+<style>
+    .preview-container {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 15px;
+        background-color: #f9f9f9;
+        overflow: auto;
+        max-height: 600px;
+    }
+    
+    .preview-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .preview-table th, .preview-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+    }
+    
+    .preview-table th {
+        background-color: #f2f2f2;
+        position: sticky;
+        top: 0;
+    }
+    
+    .preview-table tr:nth-child(even) {
+        background-color: #f9f9f9;
+    }
+    
+    .preview-table tr:hover {
+        background-color: #f0f0f0;
+    }
+    
+    .code-block {
+        background-color: #f5f5f5;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+        font-family: monospace;
+        white-space: pre-wrap;
+        overflow-x: auto;
+    }
+    
+    .file-info {
+        margin-bottom: 15px;
+        padding: 10px;
+        background-color: #e9f7fe;
+        border-left: 4px solid #3498db;
+        border-radius: 4px;
+    }
+    
+    .file-info span {
+        margin-right: 15px;
+        font-size: 0.9rem;
+    }
+    
+    .file-info i {
+        margin-right: 5px;
+        color: #3498db;
+    }
+    
+    .encoding-warning {
+        color: #856404;
+        background-color: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 10px;
+        margin-bottom: 15px;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-title">
+    预览数据源: {{ source.name }} <i class="bi bi-eye info-icon"></i>
+    <a href="{{ url_for('datasources.view_data_source', source_id=source.id) }}" class="float-end btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回数据源详情
+    </a>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        文件信息
+    </div>
+    <div class="info-box-content">
+        <div class="file-info">
+            <span><i class="bi bi-file-earmark"></i>文件名: {{ source.file_path.split('/')[-1] if source.file_path and '/' in source.file_path else source.file_path.split('\\')[-1] if source.file_path and '\\' in source.file_path else source.file_path or '未知' }}</span>
+            <span><i class="bi bi-code"></i>编码: {{ file_info.encoding }}</span>
+            <span><i class="bi bi-check-circle"></i>编码可信度: {{ file_info.confidence }}</span>
+            <span><i class="bi bi-hdd"></i>文件大小: {{ (file_info.size / 1024)|round(2) }} KB</span>
+            <span><i class="bi bi-card-list"></i>数据类型: {{ source.source_type }}</span>
+            <span><i class="bi bi-filetype-json"></i>数据格式: {{ file_info.format }}</span>
+            {% if file_info.extension %}
+            <span><i class="bi bi-file-earmark-code"></i>文件扩展名: {{ file_info.extension }}</span>
+            {% endif %}
+            {% if file_info.separator %}
+            <span><i class="bi bi-diagram-3"></i>分隔符: "{{ file_info.separator }}"</span>
+            {% endif %}
+        </div>
+        
+        {% if file_info.confidence|float < 0.8 and file_info.encoding != 'binary' %}
+        <div class="encoding-warning">
+            <i class="bi bi-exclamation-triangle-fill"></i> 警告: 文件编码检测可信度较低，预览可能不准确。如果预览内容出现乱码，请尝试手动指定编码格式。
+        </div>
+        {% endif %}
+        
+        <div class="d-flex justify-content-end mb-3">
+            <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary">
+                <i class="bi bi-download"></i> 下载文件
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-info-box mt-3">
+    <div class="info-box-title">
+        数据预览
+        {% if preview_data.type == 'table' %}
+        <span class="badge bg-primary ms-2">表格数据</span>
+        {% elif preview_data.type == 'json' %}
+        <span class="badge bg-success ms-2">JSON数据</span>
+        {% elif preview_data.type == 'xml' %}
+        <span class="badge bg-info ms-2">XML数据</span>
+        {% elif preview_data.type == 'text' %}
+        <span class="badge bg-secondary ms-2">文本数据</span>
+        {% elif preview_data.type == 'html' %}
+        <span class="badge bg-warning ms-2">HTML数据</span>
+        {% elif preview_data.type == 'excel_info' %}
+        <span class="badge bg-warning ms-2">Excel信息</span>
+        {% elif preview_data.type == 'image' %}
+        <span class="badge bg-warning ms-2">图像数据</span>
+        {% elif preview_data.type == 'document' %}
+        <span class="badge bg-warning ms-2">文档数据</span>
+        {% elif preview_data.type == 'binary' %}
+        <span class="badge bg-danger ms-2">二进制数据</span>
+        {% elif preview_data.type == 'error' %}
+        <span class="badge bg-danger ms-2">预览错误</span>
+        {% endif %}
+    </div>
+    <div class="info-box-content">
+        {% if error_message %}
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle-fill"></i> {{ error_message }}
+        </div>
+        {% endif %}
+        
+        <div class="preview-container">
+            {% if preview_data.type == 'table' %}
+                {% if preview_data.headers and preview_data.rows %}
+                <table class="preview-table">
+                    <thead>
+                        <tr>
+                            {% for header in preview_data.headers %}
+                            <th>{{ header }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in preview_data.rows %}
+                        <tr>
+                            {% for cell in row %}
+                            <td>{{ cell }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="text-center mt-3 text-muted">
+                    <small>显示前 {{ preview_data.rows|length }} 行数据 (总计 {{ preview_data.total_rows|default(preview_data.rows|length) }} 行, {{ preview_data.total_columns|default(preview_data.headers|length) }} 列)</small>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 表格数据为空或无法解析
+                </div>
+                {% endif %}
+            
+            {% elif preview_data.type == 'json' %}
+                <div class="code-block">{{ preview_data.content }}</div>
+                {% if preview_data.content|length == 10000 %}
+                <div class="text-center mt-3 text-muted">
+                    <small>显示部分JSON内容，完整内容请下载文件查看</small>
+                </div>
+                {% endif %}
+            
+            {% elif preview_data.type == 'xml' %}
+                <div class="code-block">{{ preview_data.content }}</div>
+                {% if preview_data.content|length == 10000 %}
+                <div class="text-center mt-3 text-muted">
+                    <small>显示部分XML内容，完整内容请下载文件查看</small>
+                </div>
+                {% endif %}
+            
+            {% elif preview_data.type == 'text' %}
+                <div class="code-block">{{ preview_data.content }}</div>
+                {% if preview_data.content|length == 10000 %}
+                <div class="text-center mt-3 text-muted">
+                    <small>显示部分文本内容，完整内容请下载文件查看</small>
+                </div>
+                {% endif %}
+                {% if preview_data.note %}
+                <div class="alert alert-info mt-3">
+                    <i class="bi bi-info-circle"></i> {{ preview_data.note }}
+                </div>
+                {% endif %}
+
+            {% elif preview_data.type == 'html' %}
+                <div class="code-block">{{ preview_data.content }}</div>
+                {% if preview_data.content|length == 10000 %}
+                <div class="text-center mt-3 text-muted">
+                    <small>显示部分HTML内容，完整内容请下载文件查看</small>
+                </div>
+                {% endif %}
+            
+            {% elif preview_data.type == 'excel_info' %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-file-earmark-excel"></i> {{ preview_data.message }}
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        Excel文件内部结构
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group">
+                            {% for file_name in preview_data.file_list %}
+                            <li class="list-group-item">{{ file_name }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% if preview_data.file_list|length == 20 %}
+                        <div class="text-center mt-3">
+                            <small class="text-muted">显示前20个内部文件...</small>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('datasources.download_data_source_main_file', source_id=source.id) }}" class="btn btn-primary">
+                        <i class="bi bi-download"></i> 下载Excel文件
+                    </a>
+                </div>
+
+            {% elif preview_data.type == 'image' %}
+                <div class="text-center">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-image"></i> {{ preview_data.message }}
+                    </div>
+                    <a href="{{ url_for('datasources.download_data_source_file', source_id=source.id) }}" class="btn btn-primary mt-3">
+                        <i class="bi bi-download"></i> 下载图像文件
+                    </a>
+                </div>
+            
+            {% elif preview_data.type == 'document' %}
+                <div class="text-center">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-file-earmark-text"></i> {{ preview_data.message }}
+                    </div>
+                    <a href="{{ url_for('datasources.download_data_source_file', source_id=source.id) }}" class="btn btn-primary mt-3">
+                        <i class="bi bi-download"></i> 下载文档文件
+                    </a>
+                </div>
+            
+            {% elif preview_data.type == 'binary' %}
+                <div class="text-center">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-file-binary"></i> {{ preview_data.message }}
+                    </div>
+                    <a href="{{ url_for('datasources.download_data_source_file', source_id=source.id) }}" class="btn btn-primary mt-3">
+                        <i class="bi bi-download"></i> 下载文件
+                    </a>
+                </div>
+            
+            {% elif preview_data.type == 'error' %}
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle-fill"></i> {{ preview_data.message }}
+                </div>
+            
+            {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-question-circle"></i> 未知数据类型，无法预览
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if preview_data.type == 'table' %}
+<div class="clinical-info-box mt-3">
+    <div class="info-box-title">
+        数据统计信息
+    </div>
+    <div class="info-box-content">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">列数</h5>
+                        <p class="card-text">{{ preview_data.headers|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">预览行数</h5>
+                        <p class="card-text">{{ preview_data.rows|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">数据格式</h5>
+                        <p class="card-text">{{ source.format }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 如果需要添加任何JavaScript功能，可以在这里添加
+    });
+</script>
+{% endblock %} 

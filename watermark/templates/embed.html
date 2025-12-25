@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}嵌入水印 - 数字水印系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0">
+                    <i class="fas fa-plus-circle"></i> 嵌入水印
+                </h3>
+                <small>为您的文件添加数字水印保护</small>
+            </div>
+            <div class="card-body">
+                {% if success %}
+                    <div class="alert alert-success">
+                        <h5><i class="fas fa-check-circle"></i> 水印嵌入成功！</h5>
+                        <p class="mb-2">文件已成功添加水印: <strong>{{ output_file }}</strong></p>
+                        <a href="{{ download_url }}" class="btn btn-success">
+                            <i class="fas fa-download"></i> 下载文件
+                        </a>
+                        <a href="{{ url_for('embed_watermark') }}" class="btn btn-outline-primary ms-2">
+                            <i class="fas fa-plus"></i> 继续添加
+                        </a>
+                    </div>
+                {% else %}
+                    <form method="POST" enctype="multipart/form-data">
+                        <!-- 文件上传 -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-file-upload"></i> 选择文件
+                            </label>
+                            <div class="file-upload">
+                                <input type="file" class="form-control" name="file" required 
+                                       accept=".jpg,.jpeg,.png,.bmp,.tiff,.tif,.mp4,.avi,.mov,.mkv,.pdf">
+                                <div class="mt-2">
+                                    <i class="fas fa-cloud-upload-alt text-muted" style="font-size: 2rem;"></i>
+                                    <p class="text-muted mb-0">支持图片、视频、PDF文件</p>
+                                    <small class="text-muted">最大文件大小: 16MB</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 水印内容 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-edit"></i> 水印内容
+                            </label>
+                            <input type="text" class="form-control" name="watermark_text" 
+                                   placeholder="输入要嵌入的水印文字..." required>
+                        </div>
+
+                        <!-- 加密密码 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-key"></i> 加密密码 (可选)
+                            </label>
+                            <input type="password" class="form-control" name="password" 
+                                   placeholder="设置密码以保护水印内容">
+                            <small class="text-muted">建议设置密码以增强安全性</small>
+                        </div>
+
+                        <!-- 算法设置 -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-cogs"></i> 算法
+                                </label>
+                                <select class="form-select" name="algorithm">
+                                    <option value="DCT">DCT (推荐)</option>
+                                    <option value="DWT">DWT</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-adjust"></i> 强度
+                                </label>
+                                <input type="range" class="form-range" name="strength" 
+                                       min="0.01" max="1.0" step="0.01" value="0.1" 
+                                       oninput="updateStrength(this.value)">
+                                <small class="text-muted">当前: <span id="strengthValue">0.10</span></small>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-star"></i> 质量
+                                </label>
+                                <input type="range" class="form-range" name="quality" 
+                                       min="1" max="100" step="1" value="95" 
+                                       oninput="updateQuality(this.value)">
+                                <small class="text-muted">当前: <span id="qualityValue">95</span></small>
+                            </div>
+                        </div>
+
+                        <!-- 提交按钮 -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-magic"></i> 嵌入水印
+                            </button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateStrength(value) {
+    document.getElementById('strengthValue').textContent = parseFloat(value).toFixed(2);
+}
+
+function updateQuality(value) {
+    document.getElementById('qualityValue').textContent = value;
+}
+</script>
+{% endblock %} 

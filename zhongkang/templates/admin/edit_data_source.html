@@ -1,0 +1,144 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}编辑数据源 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block content %}
+<div class="content-title">
+    编辑数据源 <i class="bi bi-database-gear info-icon"></i>
+    <a href="{{ url_for('datasources.data_sources') }}" class="float-end btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回数据源列表
+    </a>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        修改数据源信息
+    </div>
+    <div class="info-box-content">
+        <form action="{{ url_for('datasources.edit_data_source', source_id=source.id) }}" method="POST" enctype="multipart/form-data" class="p-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label for="name" class="form-label">数据源名称</label>
+                <input type="text" class="form-control" id="name" name="name" required value="{{ source.name }}">
+                <div class="form-text">为数据源提供一个清晰、具有描述性的名称，便于日后识别和管理</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="source_type" class="form-label">数据源类型</label>
+                <select class="form-select" id="source_type" name="source_type" required>
+                    <option value="structured" {% if source.source_type == 'structured' %}selected{% endif %}>结构化</option>
+                    <option value="semi-structured" {% if source.source_type == 'semi-structured' %}selected{% endif %}>半结构化</option>
+                    <option value="unstructured" {% if source.source_type == 'unstructured' %}selected{% endif %}>非结构化</option>
+                </select>
+                <div class="form-text">选择数据源的基本结构类型，将影响可用的格式选项和处理方式</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="format" class="form-label">数据格式</label>
+                <select class="form-select" id="format" name="format" required>
+                    <option value="CSV" {% if source.format == 'CSV' %}selected{% endif %}>CSV</option>
+                    <option value="JSON" {% if source.format == 'JSON' %}selected{% endif %}>JSON</option>
+                    <option value="XML" {% if source.format == 'XML' %}selected{% endif %}>XML</option>
+                    <option value="SQL" {% if source.format == 'SQL' %}selected{% endif %}>SQL</option>
+                    <option value="DICOM" {% if source.format == 'DICOM' %}selected{% endif %}>DICOM</option>
+                    <option value="HL7" {% if source.format == 'HL7' %}selected{% endif %}>HL7</option>
+                    <option value="FHIR" {% if source.format == 'FHIR' %}selected{% endif %}>FHIR</option>
+                    <option value="TEXT" {% if source.format == 'TEXT' %}selected{% endif %}>纯文本</option>
+                    <option value="OTHER" {% if source.format == 'OTHER' %}selected{% endif %}>其他</option>
+                </select>
+                <div class="form-text">指定数据的具体格式，系统将根据格式应用相应的解析和处理方法</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="description" class="form-label">描述</label>
+                <textarea class="form-control" id="description" name="description" rows="3">{{ source.description }}</textarea>
+                <div class="form-text">添加关于数据内容、用途、来源等信息的详细描述，有助于其他用户理解数据</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="data_file" class="form-label">更新数据文件（可选）</label>
+                <input class="form-control" type="file" id="data_file" name="data_file">
+                <div class="form-text">
+                    {% if source.file_path %}
+                    当前文件: {{ source.file_path.split('/')[-1] if '/' in source.file_path else source.file_path.split('\\')[-1] if '\\' in source.file_path else source.file_path }}
+                    {% else %}
+                    未上传文件
+                    {% endif %}
+                    <br>上传新文件将替换当前文件。支持CSV、Excel、JSON、XML等格式。最大大小: 100MB
+                </div>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ url_for('datasources.view_data_source', source_id=source.id) }}" class="btn btn-secondary me-md-2">取消</a>
+                <button type="submit" class="clinical-button">保存修改</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 类型选择变化时更新格式选项
+        const sourceTypeSelect = document.getElementById('source_type');
+        const formatSelect = document.getElementById('format');
+        
+        // 初始根据当前选择更新格式选项
+        updateFormatOptions(sourceTypeSelect.value);
+        
+        sourceTypeSelect.addEventListener('change', function() {
+            updateFormatOptions(this.value);
+        });
+        
+        function updateFormatOptions(type) {
+            // 保存当前选中的值
+            const currentValue = formatSelect.value;
+            // 清除当前选项
+            formatSelect.innerHTML = '';
+            
+            if (type === 'structured') {
+                addOption(formatSelect, 'CSV', 'CSV');
+                addOption(formatSelect, 'Excel', 'EXCEL');
+                addOption(formatSelect, 'SQL', 'SQL');
+                addOption(formatSelect, 'HTTP API', 'API');
+            } else if (type === 'semi-structured') {
+                addOption(formatSelect, 'JSON', 'JSON');
+                addOption(formatSelect, 'XML', 'XML');
+                addOption(formatSelect, 'HL7', 'HL7');
+                addOption(formatSelect, 'FHIR', 'FHIR');
+            } else { // unstructured
+                addOption(formatSelect, '纯文本', 'TEXT');
+                addOption(formatSelect, 'DICOM', 'DICOM');
+                addOption(formatSelect, '图片文件', 'IMAGE');
+                addOption(formatSelect, '音频文件', 'AUDIO');
+                addOption(formatSelect, '视频文件', 'VIDEO');
+                addOption(formatSelect, '其他', 'OTHER');
+            }
+            
+            // 尝试恢复之前的选择，如果可能的话
+            try {
+                formatSelect.value = currentValue;
+            } catch (e) {
+                // 如果之前的值在新选项中不存在，就选择第一个选项
+                if (formatSelect.options.length > 0) {
+                    formatSelect.selectedIndex = 0;
+                }
+            }
+        }
+        
+        function addOption(selectElement, text, value) {
+            const option = document.createElement('option');
+            option.text = text;
+            option.value = value;
+            
+            // 如果这是当前保存在数据库中的值，就选中它
+            if (value === "{{ source.format }}") {
+                option.selected = true;
+            }
+            
+            selectElement.add(option);
+        }
+    });
+</script>
+{% endblock %} 

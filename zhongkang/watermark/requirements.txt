@@ -1,0 +1,35 @@
+# 图像处理
+opencv-python==4.8.1.78
+Pillow==10.0.0
+numpy==1.24.3
+scipy==1.11.1
+
+# 视频处理
+moviepy==1.0.3
+ffmpeg-python==0.2.0
+
+# PDF处理
+PyPDF2==3.0.1
+reportlab==4.0.4
+fitz==0.0.1.dev2  # PyMuPDF
+
+# 加密和安全
+cryptography==41.0.3
+pycryptodome==3.18.0
+
+# 数学和信号处理
+pywt==1.4.1  # 小波变换
+scikit-image==0.21.0
+
+# GUI界面（可选）
+tkinter-tooltip==2.0.0
+customtkinter==5.2.0
+
+# 工具库
+tqdm==4.65.0
+click==8.1.6
+colorama==0.4.6
+
+# 测试
+pytest==7.4.0
+pytest-cov==4.1.0 

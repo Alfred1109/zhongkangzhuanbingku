@@ -1,0 +1,862 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}管理员工作台 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block sidebar %}
+<!-- 添加左侧栏展示统计数据和近期新增数据集 -->
+<div class="clinical-sidebar-box mb-3">
+    <div class="sidebar-box-title">
+        <i class="bi bi-grid-1x2-fill me-2"></i>数据概览
+    </div>
+    <div class="sidebar-box-content data-overview-card">
+        <div class="data-stat-item">
+            <div class="stat-icon-wrapper">
+                <i class="bi bi-collection"></i>
+            </div>
+            <h4 class="stat-number">{{ datasets_count }} <small class="text-muted">{{ datasets_change_str }}</small></h4>
+            <p class="stat-label">数据集总数(近期新增)</p>
+        </div>
+        <div class="data-stat-item">
+            <div class="stat-icon-wrapper">
+                <i class="bi bi-building"></i>
+            </div>
+            <h4 class="stat-number">{{ centers_count }} <small class="text-muted">({{ users_count }})</small></h4>
+            <p class="stat-label">中心数(用户数)</p>
+        </div>
+        <div class="data-stat-item">
+            <div class="stat-icon-wrapper">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
+            <h4 class="stat-number">{{ total_records }} <small class="text-muted">+{{ today_new_records }}</small></h4>
+            <p class="stat-label">总数据条数（今日新增）</p>
+        </div>
+        <div class="data-stat-item">
+            <div class="stat-icon-wrapper">
+                <i class="bi bi-kanban"></i>
+            </div>
+            <h4 class="stat-number">{{ projects_count }} <small class="text-muted">{{ projects_change_str|default('') }}</small></h4>
+            <p class="stat-label">项目数</p>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-sidebar-box mb-3">
+    <div class="sidebar-box-title">
+        <i class="bi bi-plus-circle me-2"></i>近期新增数据集
+    </div>
+    <div class="sidebar-box-content">
+        {% if recent_datasets %}
+            <ul class="sidebar-list">
+                {% for dataset in recent_datasets %}
+                <li class="recent-source-item">
+                    <div class="source-info">
+                        <span class="source-name">{{ dataset.name }}</span>
+                        <small class="text-muted d-block">创建于: {{ dataset.created_at.strftime('%Y-%m-%d') }}</small>
+                    </div>
+                   
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted">暂无新增数据集</p>
+        {% endif %}
+        
+        <div class="text-center mt-3">
+            <a href="{{ url_for('datasets') }}" class="clinical-button btn-sm w-100">
+                查看全部数据集
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 最近添加的数据源 -->
+<div class="clinical-sidebar-box">
+    <div class="sidebar-box-title">
+        <i class="bi bi-database-add me-2"></i>最近添加的数据源
+    </div>
+    <div class="sidebar-box-content">
+        {% if recent_sources %}
+            <ul class="sidebar-list">
+                {% for source in recent_sources %}
+                <li class="recent-source-item">
+                    <div class="source-info">
+                        <span class="source-name">{{ source.name }}</span>
+                        <small class="text-muted d-block">{{ source.source_type }} | {{ source.format }}</small>
+                        <small class="text-muted d-block">{{ source.created_at.strftime('%Y-%m-%d') }}</small>
+                    </div>
+                    
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted">暂无新增数据源</p>
+        {% endif %}
+        
+        <div class="text-center mt-3">
+            <a href="{{ url_for('add_data_source') }}" class="clinical-button btn-sm w-100">
+                <i class="bi bi-plus-circle"></i> 添加数据源
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.data-overview-card {
+    padding: 15px;
+}
+
+.data-stat-item {
+    text-align: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    margin-bottom: 8px;
+    position: relative;
+}
+
+.data-stat-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.stat-icon-wrapper {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4e73df, #224abe);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 8px;
+    color: white;
+    font-size: 16px;
+}
+
+.stat-number {
+    font-size: 24px;
+    font-weight: bold;
+    color: #4e73df;
+    margin-bottom: 0;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.stat-label {
+    font-size: 12px;
+    margin-bottom: 0;
+    color: #666;
+}
+
+/* 修改侧边栏标题样式，与主标题保持一致 */
+.sidebar-box-title {
+    font-size: 18px;
+    font-weight: 600;
+    padding: 10px 15px;
+    display: flex;
+    align-items: center;
+}
+
+.sidebar-box-title i {
+    margin-right: 5px;
+    color: #4e73df;
+}
+
+/* 最近添加的数据源样式已合并到通用样式中 */
+
+.sidebar-box-content {
+    padding: 10px;
+}
+
+.clinical-sidebar-box {
+    background-color: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.clinical-sidebar-box:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.sidebar-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.recent-source-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.recent-source-item:last-child {
+    border-bottom: none;
+}
+
+.source-info {
+    flex-grow: 1;
+    padding-right: 10px;
+}
+
+.source-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: #4e73df;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+}
+
+.btn-xs {
+    padding: 2px 6px;
+    font-size: 12px;
+}
+</style>
+{% endblock %}
+
+{% block right_sidebar %}
+<!-- System Overview -->
+<div class="clinical-sidebar-box mb-3">
+    <div class="sidebar-box-title">
+        系统概览
+    </div>
+    <div class="sidebar-box-content">
+        <table class="clinical-table">
+            <thead>
+                <tr>
+                    <th>统计项</th>
+                    <th>数量</th>
+                    <th>状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>用户数量</td>
+                    <td>{{ users_count }}</td>
+                    <td class="percentage-cell">正常</td>
+                </tr>
+                <tr>
+                    <td>数据源数量</td>
+                    <td>{{ data_sources_count }}</td>
+                    <td class="percentage-cell">正常</td>
+                </tr>
+                <tr>
+                    <td>数据集数量</td>
+                    <td>{{ datasets_count }}</td>
+                    <td class="percentage-cell">正常</td>
+                </tr>
+                <tr>
+                    <td>项目数量</td>
+                    <td>{{ projects_count }}</td>
+                    <td class="percentage-cell">正常</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="text-center mt-3">
+            <div class="row">
+                <div class="col-md-6">
+                    <a href="{{ url_for('user_management') }}" class="clinical-button w-100">
+                        <i class="bi bi-people-fill me-1"></i> 用户管理
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <a href="{{ url_for('data_sources') }}" class="clinical-button w-100">
+                        <i class="bi bi-database-fill me-1"></i> 数据源管理
+                    </a>
+                </div>
+                <div class="col-md-6 mt-2">
+                    <a href="{{ url_for('datasets') }}" class="clinical-button w-100">
+                        <i class="bi bi-collection-fill me-1"></i> 数据集管理
+                    </a>
+                </div>
+                <div class="col-md-6 mt-2">
+                    <a href="{{ url_for('system_config') }}" class="clinical-button w-100">
+                        <i class="bi bi-gear-fill me-1"></i> 系统配置
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Status -->
+<div class="clinical-sidebar-box">
+    <div class="sidebar-box-title">
+        数据统计
+    </div>
+    <div class="sidebar-box-content">
+        <div class="mb-4">
+            <h6>数据源类型分布</h6>
+            <table class="clinical-table">
+                <thead>
+                    <tr>
+                        <th>类型</th>
+                        <th>数量</th>
+                        <th>百分比</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>结构化数据</td>
+                        <td>{{ structured_count|default(0) }}</td>
+                        <td class="percentage-cell">{{ structured_percent|default(0) }}%</td>
+                    </tr>
+                    <tr>
+                        <td>半结构化数据</td>
+                        <td>{{ semi_structured_count|default(0) }}</td>
+                        <td class="percentage-cell">{{ semi_structured_percent|default(0) }}%</td>
+                    </tr>
+                    <tr>
+                        <td>非结构化数据</td>
+                        <td>{{ unstructured_count|default(0) }}</td>
+                        <td class="percentage-cell">{{ unstructured_percent|default(0) }}%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div>
+            <h6>系统存储使用情况</h6>
+            <div class="enrollment-progress">
+                <div class="enrollment-bar storage-bar">
+                    {{ storage_used_percent }}%
+                </div>
+            </div>
+            <div class="text-center mt-2">
+                <small>已使用: {{ storage_used }} / {{ storage_total }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- 添加自定义样式 -->
+<style>
+/* 修改基础模板中的样式，确保内容布局合理 */
+.col-md-9.col-lg-10.clinical-content {
+    padding: 15px !important;
+}
+
+/* 显示侧边栏 */
+.col-md-3.col-lg-2.clinical-sidebar {
+    display: block !important;
+}
+
+.dashboard-container {
+    width: 100%;
+    padding: 0 15px;
+    box-sizing: border-box;
+    max-width: 1800px;
+}
+
+.chart-container {
+    height: 220px;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.618 / 1;
+}
+
+.dashboard-data-card {
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    height: 100%;
+}
+
+.dashboard-data-card h4 {
+    font-size: 24px;
+    font-weight: bold;
+    color: #4e73df;
+    margin-bottom: 5px;
+}
+
+.chart-title {
+    font-weight: 600;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 4px 0;
+}
+
+.chart-header h6 {
+    margin: 0;
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+}
+
+.chart-header h6::before {
+    content: '';
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    background-color: #4e73df;
+    border-radius: 2px;
+}
+
+.chart-title-dataset::before {
+    background-color: #4e73df !important; /* 蓝色 */
+}
+
+.chart-title-daily::before {
+    background-color: #1cc88a !important; /* 绿色 */
+}
+
+.chart-title-users::before {
+    background-color: #36b9cc !important; /* 青色 */
+}
+
+.chart-title-category::before {
+    background-color: #f6c23e !important; /* 黄色 */
+}
+
+.chart-header .chart-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.chart-header .chart-actions button {
+    border: none;
+    background: none;
+    color: #6c757d;
+    cursor: pointer;
+    padding: 0;
+    font-size: 14px;
+}
+
+.chart-header .chart-actions button:hover {
+    color: #4e73df;
+}
+
+/* 确保页面内容在任何缩放比例下都合理显示 */
+@media (min-width: 1200px) {
+    .dashboard-container {
+        width: 100%;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199px) {
+    .dashboard-container {
+        width: 100%;
+    }
+}
+
+@media (max-width: 991px) {
+    .dashboard-container {
+        width: 100%;
+    }
+}
+
+.col-md-6.mb-4 {
+    margin-bottom: 1rem !important;
+}
+</style>
+
+<div class="dashboard-container">
+    <div class="content-title text-center">
+    管理员工作台 <i class="bi bi-info-circle info-icon"></i>
+</div>
+
+    <!-- 数据整体看板 - 移除统计卡片，保留图表 -->
+    <div class="clinical-info-box dashboard-box">
+        <div class="info-box-title">
+            整体数据看板
+        </div>
+        <div class="info-box-content">
+            <div class="row">
+                <!-- 数据集增长趋势图 -->
+                <div class="col-md-6 mb-4">
+                    <div class="chart-header">
+                        <h6 class="chart-title-dataset">数据集数量</h6>
+                        <div class="chart-actions">
+                            <button type="button" title="刷新"><i class="bi bi-arrow-clockwise"></i></button>
+                            <button type="button" title="更多选项"><i class="bi bi-three-dots-vertical"></i></button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="datasetGrowthChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 每日数据量变化 -->
+                <div class="col-md-6 mb-4">
+                    <div class="chart-header">
+                        <h6 class="chart-title-daily">数据条数</h6>
+                        <div class="chart-actions">
+                            <button type="button" title="刷新"><i class="bi bi-arrow-clockwise"></i></button>
+                            <button type="button" title="更多选项"><i class="bi bi-three-dots-vertical"></i></button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="dailyDataVolumeChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 活跃用户数据录入排行 -->
+                <div class="col-md-6 mb-4">
+                    <div class="chart-header">
+                        <h6 class="chart-title-users">用户录入</h6>
+                        <div class="chart-actions">
+                            <button type="button" title="刷新"><i class="bi bi-arrow-clockwise"></i></button>
+                            <button type="button" title="更多选项"><i class="bi bi-three-dots-vertical"></i></button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="activeUsersChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 数据分类分布图 -->
+                <div class="col-md-6 mb-4">
+                    <div class="chart-header">
+                        <h6 class="chart-title-category">数据分组</h6>
+                        <div class="chart-actions">
+                            <button type="button" title="刷新"><i class="bi bi-arrow-clockwise"></i></button>
+                            <button type="button" title="更多选项"><i class="bi bi-three-dots-vertical"></i></button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="dataCategoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Data Warehouse Management -->
+<div class="clinical-info-box dashboard-box">
+    <div class="info-box-title">
+        数据仓库管理
+    </div>
+    <div class="info-box-content">
+        <div class="text-center mb-4">
+            <h5 class="fw-bold">GeniusMed-Vault临床专病数据库</h5>
+            <p class="small">————高质量数据服务高质量科研————</p>
+        </div>
+        
+        <div class="row">
+            <!-- 左侧：医院信息集成与交换平台 -->
+            <div class="col-md-6">
+                <div class="card mb-3">
+                    <div class="card-header bg-primary text-white">
+                        API类资源（e.g.医院信息集成/交换平台）
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            <a href="{{ url_for('admin_dashboard') }}#integration" class="list-group-item list-group-item-action">
+                                <i class="bi bi-diagram-3"></i> 集成引擎
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#sso" class="list-group-item list-group-item-action">
+                                <i class="bi bi-key"></i> 单点登录
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#services" class="list-group-item list-group-item-action">
+                                <i class="bi bi-gear"></i> 集成服务
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#service-management" class="list-group-item list-group-item-action">
+                                <i class="bi bi-sliders"></i> 集成服务管理
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#monitoring" class="list-group-item list-group-item-action">
+                                <i class="bi bi-display"></i> 服务监控
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#interconnect" class="list-group-item list-group-item-action">
+                                <i class="bi bi-arrow-left-right"></i> 互联互通服务
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧：医疗数据资源平台 -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        多模态数据资源（e.g.各种医疗数据文件）
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            <a href="{{ url_for('admin_dashboard') }}#medical-records" class="list-group-item list-group-item-action">
+                                <i class="bi bi-file-earmark-text"></i> 病历共享文档
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#patient-index" class="list-group-item list-group-item-action">
+                                <i class="bi bi-person-badge"></i> 患者主索引
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#imaging" class="list-group-item list-group-item-action">
+                                <i class="bi bi-image"></i> 医学影像中心
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#standard-data" class="list-group-item list-group-item-action">
+                                <i class="bi bi-card-checklist"></i> 标准数据集
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#master-data" class="list-group-item list-group-item-action">
+                                <i class="bi bi-database"></i> 主数据/术语
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#research-data" class="list-group-item list-group-item-action">
+                                <i class="bi bi-journal-medical"></i> 科研数据中心
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#clinical-data" class="list-group-item list-group-item-action">
+                                <i class="bi bi-clipboard-pulse"></i> 临床数据中心
+                            </a>
+                            <a href="{{ url_for('admin_dashboard') }}#operations-data" class="list-group-item list-group-item-action">
+                                <i class="bi bi-graph-up"></i> 运营数据中心
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-3">
+            <a href="{{ url_for('data_warehouse_dashboard') }}" class="clinical-button">
+                <i class="bi bi-box-arrow-in-right"></i> 进入专病库管理
+            </a>
+        </div>
+    </div>
+</div>
+
+
+</div>
+
+<!-- 添加图表JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 解析后端传递的JSON数据
+    const monthsLabels = JSON.parse('{{ months_labels|safe }}');
+    const monthsData = JSON.parse('{{ months_data|safe }}');
+    const categoryLabels = JSON.parse('{{ category_labels|safe }}');
+    const categoryValues = JSON.parse('{{ category_values|safe }}');
+    const activeUsersData = JSON.parse('{{ active_users_data|safe }}');
+    const dailyVolumeLabels = JSON.parse('{{ daily_volume_labels|safe }}');
+    const dailyVolumeData = JSON.parse('{{ daily_volume_data|safe }}');
+    
+    // 创建图表实例
+    let charts = {};
+    
+    // 数据集增长趋势图
+    const datasetGrowthCtx = document.getElementById('datasetGrowthChart').getContext('2d');
+    
+    charts.datasetGrowth = new Chart(datasetGrowthCtx, {
+        type: 'line',
+        data: {
+            labels: monthsLabels,
+            datasets: [{
+                label: '数据集数量',
+                data: monthsData,
+                borderColor: '#4e73df',
+                tension: 0.3,
+                fill: false,
+                pointBackgroundColor: '#4e73df',
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: false
+                },
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1,
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
+    // 数据分类分布图
+    const dataCategoryCtx = document.getElementById('dataCategoryChart').getContext('2d');
+    
+    // 生成颜色数组，未分组使用灰色
+    const categoryColors = [];
+    const colorPalette = [
+        '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', 
+        '#6f42c1', '#fd7e14', '#20c997', '#6610f2', '#007bff',
+        '#17a2b8', '#28a745', '#dc3545', '#ffc107', '#6c757d'
+    ];
+    
+    for (let i = 0; i < categoryLabels.length; i++) {
+        if (categoryLabels[i] === '未分组') {
+            categoryColors.push('#aaaaaa'); // 灰色
+        } else {
+            // 使用预定义的颜色
+            categoryColors.push(colorPalette[i % colorPalette.length]);
+        }
+    }
+    
+    charts.dataCategory = new Chart(dataCategoryCtx, {
+        type: 'pie',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                data: categoryValues,
+                backgroundColor: categoryColors
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.raw || 0;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = Math.round((value / total) * 100);
+                            return `${label}分组: ${value}条数据 (${percentage}%)`;
+                        }
+                    }
+                },
+                title: {
+                    display: false
+                },
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+
+    // 活跃用户数据录入排行
+    const activeUsersCtx = document.getElementById('activeUsersChart').getContext('2d');
+    
+    charts.activeUsers = new Chart(activeUsersCtx, {
+        type: 'bar',
+        data: {
+            labels: activeUsersData.labels,
+            datasets: [{
+                label: '录入数据条数',
+                data: activeUsersData.values,
+                backgroundColor: '#36b9cc'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',  // 水平条形图
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `录入数据: ${context.raw}条`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1,
+                        precision: 0
+                    },
+                    title: {
+                        display: true,
+                        text: '数据条数'
+                    }
+                }
+            }
+        }
+    });
+
+    // 每日数据条数变化
+    const dailyDataVolumeCtx = document.getElementById('dailyDataVolumeChart').getContext('2d');
+    
+    charts.dailyDataVolume = new Chart(dailyDataVolumeCtx, {
+        type: 'line',
+        data: {
+            labels: dailyVolumeLabels,
+            datasets: [{
+                label: '数据条数',
+                data: dailyVolumeData,
+                borderColor: '#1cc88a',
+                tension: 0.3,
+                fill: false,
+                pointBackgroundColor: '#1cc88a',
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: false
+                },
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `数据条数: ${context.raw}条`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1,
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+    
+    // 添加刷新按钮功能
+    document.querySelectorAll('.chart-actions button[title="刷新"]').forEach(button => {
+        button.addEventListener('click', function() {
+            const chartContainer = this.closest('.col-md-6');
+            const canvas = chartContainer.querySelector('canvas');
+            const chartId = canvas.id;
+            
+            // 显示加载动画
+            this.innerHTML = '<i class="bi bi-arrow-clockwise fa-spin"></i>';
+            
+            // 模拟加载数据
+            setTimeout(() => {
+                // 恢复按钮状态
+                this.innerHTML = '<i class="bi bi-arrow-clockwise"></i>';
+                
+                // 这里可以添加实际的数据刷新逻辑
+                // 例如: refreshChartData(chartId);
+            }, 800);
+        });
+    });
+});
+</script>
+{% endblock %}

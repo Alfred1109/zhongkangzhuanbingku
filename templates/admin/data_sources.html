@@ -1,0 +1,452 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}数据源管理 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% block extra_css %}
+<!-- 添加禁用缓存的meta标签 -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+{% endblock %}
+
+{% set use_full_width = True %}
+
+{% block sidebar %}
+<!-- 数据源类型统计 -->
+<div class="clinical-info-box dashboard-box">
+    <div class="info-box-title">
+        数据源类型分布
+    </div>
+    <div class="info-box-content">
+        {% set auto_count = sources|selectattr('source_type', 'equalto', 'AUTO')|list|length %}
+        {% set document_count = sources|selectattr('source_type', 'equalto', 'DOCUMENT')|list|length %}
+        {% set api_count = sources|selectattr('source_type', 'equalto', 'API')|list|length %}
+        {% set total_count = sources|length %}
+        
+        {% if total_count > 0 %}
+            {% set auto_percent = (auto_count / total_count * 100)|round|int %}
+            {% set document_percent = (document_count / total_count * 100)|round|int %}
+            {% set api_percent = (api_count / total_count * 100)|round|int %}
+        {% else %}
+            {% set auto_percent = 0 %}
+            {% set document_percent = 0 %}
+            {% set api_percent = 0 %}
+        {% endif %}
+        
+        <div class="enrollment-progress mb-3">
+            <div class="enrollment-bar" id="auto-bar" data-percent="{{ auto_percent }}">
+                自动识别: {{ auto_percent }}%
+            </div>
+        </div>
+        <div class="enrollment-progress mb-3">
+            <div class="enrollment-bar enrollment-bar-semi" id="document-bar" data-percent="{{ document_percent }}">
+                文档: {{ document_percent }}%
+            </div>
+        </div>
+        <div class="enrollment-progress mb-3">
+            <div class="enrollment-bar enrollment-bar-un" id="api-bar" data-percent="{{ api_percent }}">
+                API: {{ api_percent }}%
+            </div>
+        </div>
+        
+        <div class="text-center mt-4">
+            <div class="stat-box">
+                <div class="stat-value">{{ auto_count }}</div>
+                <div class="stat-label">自动识别</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">{{ document_count }}</div>
+                <div class="stat-label">文档</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">{{ api_count }}</div>
+                <div class="stat-label">API</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block full_width_content %}
+<!-- 添加自定义样式 -->
+<style>
+.dashboard-container {
+    width: 95%;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0 20px;
+    box-sizing: border-box;
+    max-width: 1800px;
+}
+
+/* 确保页面内容在任何缩放比例下都居中 */
+@media (min-width: 1200px) {
+    .dashboard-container {
+        width: 95%;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199px) {
+    .dashboard-container {
+        width: 97%;
+    }
+}
+
+@media (max-width: 991px) {
+    .dashboard-container {
+        width: 98%;
+    }
+}
+
+.enrollment-progress {
+    height: 20px;
+    background-color: #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.enrollment-bar {
+    display: inline-block;
+    height: 100%;
+    background-color: #28a745;
+    border-radius: 3px;
+    text-align: center;
+    line-height: 20px;
+    color: white;
+    font-weight: bold;
+    font-size: 12px;
+    transition: width 0.5s ease;
+}
+
+.enrollment-bar-semi {
+    background-color: #fd7e14;
+}
+
+.enrollment-bar-un {
+    background-color: #6c757d;
+}
+
+.data-source-icon {
+    font-size: 1.2rem;
+    margin-right: 8px;
+    color: #336699;
+}
+
+/* 表格样式 */
+.datasource-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.datasource-table th, 
+.datasource-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.datasource-table th {
+    background-color: #f8f9fa;
+    font-weight: bold;
+}
+
+.datasource-table tr:hover {
+    background-color: #f5f5f5;
+}
+
+.datasource-table .data-source-icon {
+    vertical-align: middle;
+}
+
+/* 保留徽章样式 */
+.data-type-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: white;
+}
+
+/* 添加背景色类 */
+.bg-success {
+    background-color: #28a745;
+}
+
+.bg-secondary {
+    background-color: #6c757d;
+}
+
+.bg-warning {
+    background-color: #fd7e14;
+}
+</style>
+
+<div class="dashboard-container">
+    <div class="content-title text-center">
+        数据源管理 <i class="bi bi-database-fill info-icon"></i>
+        <div class="float-end">
+            <a href="{{ url_for('datasources.update_datasource_types') }}" class="clinical-button me-2" style="background-color: #28a745;">
+                <i class="bi bi-arrow-repeat me-1"></i>更新数据源类型
+            </a>
+            <button onclick="forceRefresh()" class="clinical-button me-2" style="background-color: #6c757d;">
+                <i class="bi bi-arrow-clockwise me-1"></i>刷新页面
+            </button>
+            <a href="{{ url_for('datasources.add_data_source') }}" class="clinical-button">
+                <i class="bi bi-plus-circle me-1"></i>添加数据源
+            </a>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- 数据源展示 -->
+        <div class="clinical-info-box dashboard-box" style="flex: 1 1 100%;">
+            <div class="info-box-title">
+                医疗数据源
+            </div>
+            <div class="info-box-content">
+                {% if sources %}
+                <table class="datasource-table" style="width: 100%; margin-bottom: 15px; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left;">名称</th>
+                            <th style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left;">描述</th>
+                            <th style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left;">类型</th>
+                            <th style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left;">格式</th>
+                            <th style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for source in sources %}
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid #ddd;">
+                                {% if "病历" in source.name %}
+                                    <i class="bi bi-file-earmark-text data-source-icon"></i>
+                                {% elif "患者" in source.name %}
+                                    <i class="bi bi-person-badge data-source-icon"></i>
+                                {% elif "影像" in source.name %}
+                                    <i class="bi bi-image data-source-icon"></i>
+                                {% elif "标准数据集" in source.name %}
+                                    <i class="bi bi-card-checklist data-source-icon"></i>
+                                {% elif "主数据" in source.name or "术语" in source.name %}
+                                    <i class="bi bi-database data-source-icon"></i>
+                                {% elif "科研" in source.name %}
+                                    <i class="bi bi-journal-medical data-source-icon"></i>
+                                {% elif "临床" in source.name %}
+                                    <i class="bi bi-clipboard-pulse data-source-icon"></i>
+                                {% elif "运营" in source.name %}
+                                    <i class="bi bi-graph-up data-source-icon"></i>
+                                {% else %}
+                                    <i class="bi bi-database-fill-gear data-source-icon"></i>
+                                {% endif %}
+                                {{ source.name }}
+                            </td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">{{ source.description }}</td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">
+                                {% if source.source_type == 'AUTO' %}
+                                    <span class="data-type-badge bg-success">自动识别</span>
+                                {% elif source.source_type == 'DOCUMENT' %}
+                                    <span class="data-type-badge bg-warning">文档</span>
+                                {% elif source.source_type == 'API' %}
+                                    <span class="data-type-badge bg-secondary">API</span>
+                                {% else %}
+                                    <span class="data-type-badge bg-secondary">{{ source.source_type }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">{{ source.format }}</td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">
+                                <a href="{{ url_for('datasources.view_data_source', source_id=source.id) }}" class="btn btn-sm btn-outline-primary">查看</a>
+                                <a href="{{ url_for('datasources.edit_data_source', source_id=source.id) }}" class="btn btn-sm btn-outline-secondary">编辑</a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                        data-source-id="{{ source.id }}"
+                                        data-source-name="{{ source.name }}"
+                                        data-delete-url="{{ url_for('datasources.delete_data_source', source_id=source.id) }}"
+                                        onclick="showDeleteConfirmFromButton(this)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center p-4">
+                    <div class="mb-3">
+                        <i class="bi bi-database-x" style="font-size: 3rem; color: #6c757d;"></i>
+                    </div>
+                    <p>还没有添加数据源</p>
+                    <a href="{{ url_for('datasources.add_data_source') }}" class="clinical-button">
+                        <i class="bi bi-plus-circle me-1"></i>添加数据源
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- 最近添加 -->
+        <div class="clinical-info-box dashboard-box">
+            <div class="info-box-title">
+                最近添加的数据源
+            </div>
+            <div class="info-box-content">
+                {% if recent_sources %}
+                <table class="datasource-table" style="width: 100%; margin-bottom: 15px; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left;">名称</th>
+                            <th style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left;">类型</th>
+                            <th style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left;">添加时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for source in recent_sources %}
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid #ddd;">{{ source.name }}</td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">
+                                {% if source.source_type == 'AUTO' %}
+                                    <span class="data-type-badge bg-success">自动识别</span>
+                                {% elif source.source_type == 'DOCUMENT' %}
+                                    <span class="data-type-badge bg-warning">文档</span>
+                                {% elif source.source_type == 'API' %}
+                                    <span class="data-type-badge bg-secondary">API</span>
+                                {% else %}
+                                    <span class="data-type-badge bg-secondary">{{ source.source_type }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">{{ source.created_at.strftime('%Y-%m-%d') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-center p-3">暂无数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 强制刷新页面，确保不使用缓存
+    window.onload = function() {
+        // 检查URL中是否有refresh参数
+        if (!window.location.href.includes('refresh=true')) {
+            // 如果没有refresh参数，添加这个参数并刷新页面
+            const separator = window.location.href.includes('?') ? '&' : '?';
+            //window.location.href = window.location.href + separator + 'refresh=true';
+        }
+        
+        // 设置进度条宽度
+        const bars = document.querySelectorAll('.enrollment-bar');
+        bars.forEach(bar => {
+            const percent = bar.getAttribute('data-percent');
+            if (percent) {
+                bar.style.width = percent + '%';
+            }
+        });
+    };
+    
+    // 强制刷新页面的函数
+    function forceRefresh() {
+        // 清除浏览器缓存并重新加载页面
+        window.location.reload(true);
+    }
+
+    // 使用button元素的data属性获取参数
+    function showDeleteConfirmFromButton(button) {
+        const sourceId = button.getAttribute('data-source-id');
+        const sourceName = button.getAttribute('data-source-name');
+        const deleteUrl = button.getAttribute('data-delete-url');
+        
+        showDeleteConfirm(sourceId, sourceName, deleteUrl);
+    }
+    
+    // 显示删除确认对话框
+    function showDeleteConfirm(sourceId, sourceName, deleteUrl) {
+        // 设置数据源信息
+        document.getElementById('deleteSourceId').value = sourceId;
+        document.getElementById('deleteSourceName').textContent = sourceName;
+        
+        // 设置表单提交地址
+        document.getElementById('deleteSourceForm').action = deleteUrl;
+        
+        // 检查数据源是否被使用
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5秒超时
+        
+        fetch(`/datasources/api/datasources/${sourceId}/check_dependencies`, {
+            signal: controller.signal
+        })
+            .then(response => {
+                clearTimeout(timeoutId);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                const warningElement = document.getElementById('dependencyWarning');
+                const submitButton = document.getElementById('confirmDeleteBtn');
+                
+                if (data.has_dependencies) {
+                    // 显示警告并禁用删除按钮
+                    warningElement.classList.remove('d-none');
+                    warningElement.textContent = `警告: 此数据源正在被 ${data.dependency_count} 个数据集使用，删除前需先解除关联。`;
+                    submitButton.disabled = true;
+                } else {
+                    // 隐藏警告并启用删除按钮
+                    warningElement.classList.add('d-none');
+                    submitButton.disabled = false;
+                }
+            })
+            .catch(error => {
+                clearTimeout(timeoutId);
+                console.error('检查依赖关系失败:', error);
+                // 出错时允许删除，但显示警告
+                const warningElement = document.getElementById('dependencyWarning');
+                warningElement.classList.remove('d-none');
+                
+                if (error.name === 'AbortError') {
+                    warningElement.textContent = '检查数据源使用情况超时，请刷新页面重试。';
+                } else {
+                    warningElement.textContent = '无法检查数据源使用情况，请谨慎操作。';
+                }
+                
+                // 即使出错，也允许用户删除
+                document.getElementById('confirmDeleteBtn').disabled = false;
+            });
+        
+        // 显示确认对话框
+        var deleteModal = new bootstrap.Modal(document.getElementById('deleteSourceModal'));
+        deleteModal.show();
+    }
+</script>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteSourceModal" tabindex="-1" aria-labelledby="deleteSourceModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteSourceModalLabel">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>您确定要删除数据源 <strong id="deleteSourceName"></strong> 吗？</p>
+                <p class="text-danger">此操作不可逆，将永久删除该数据源及其关联文件。</p>
+                <div id="dependencyWarning" class="alert alert-warning d-none"></div>
+                <input type="hidden" id="deleteSourceId">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form id="deleteSourceForm" action="" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" id="confirmDeleteBtn" class="btn btn-danger">确认删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

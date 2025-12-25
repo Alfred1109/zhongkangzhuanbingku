@@ -1,0 +1,378 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}查看数据源 - 医学临床科研专病数据管理平台{% endblock %}
+
+{% set use_full_width = True %}
+
+{% block extra_css %}
+<style>
+    .file-table {
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    
+    .file-table .table {
+        margin-bottom: 0;
+    }
+    
+    .file-table .table-light th {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        font-weight: 600;
+    }
+    
+    .file-badge {
+        padding: 5px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    
+    .star-icon {
+        color: #ffc107;
+        margin-right: 5px;
+    }
+    
+    .btn-group .btn {
+        margin-right: 2px;
+    }
+    
+    .info-section {
+        background-color: #fff;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    
+    .info-section-title {
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .info-section-content {
+        padding: 15px;
+    }
+    
+    .info-table {
+        border: 1px solid #eee;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    
+    .info-table th {
+        background-color: #f8f9fa;
+        width: 15%;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block full_width_content %}
+<div class="content-title">
+    查看数据源详情 <i class="bi bi-database-fill info-icon"></i>
+    <a href="{{ url_for('datasources.data_sources') }}" class="float-end btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回数据源列表
+    </a>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        {{ source.name }}
+        <div class="float-end">
+            <a href="{{ url_for('datasources.edit_data_source', source_id=source.id) }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-pencil"></i> 编辑
+            </a>
+        </div>
+    </div>
+    <div class="info-box-content p-4">
+        <!-- 第一行：基本信息 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="info-section">
+                    <div class="info-section-title">
+                        基本信息
+                    </div>
+                    <div class="info-section-content">
+                        <table class="table info-table">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 15%">ID</th>
+                                    <td style="width: 35%">{{ source.id }}</td>
+                                    <th style="width: 15%">数据源名称</th>
+                                    <td style="width: 35%">{{ source.name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>数据类型</th>
+                                    <td>
+                                        {% if source.source_type == 'AUTO' %}
+                                            <span class="badge bg-success file-badge">自动识别</span>
+                                        {% elif source.source_type == 'DOCUMENT' %}
+                                            <span class="badge file-badge" style="background-color: #fd7e14;">文档</span>
+                                        {% elif source.source_type == 'API' %}
+                                            <span class="badge bg-secondary file-badge">API</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary file-badge">{{ source.source_type }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <th>数据格式</th>
+                                    <td>{{ source.format }}</td>
+                                </tr>
+                                <tr>
+                                    <th>创建时间</th>
+                                    <td>{{ source.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                    <th>创建者</th>
+                                    <td>{{ creator.username if creator else '未知' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>描述</th>
+                                    <td colspan="3">
+                                        {% if source.description %}
+                                            {{ source.description|nl2br }}
+                                        {% else %}
+                                            <em>无描述信息</em>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第二行：数据文件 -->
+        <div class="row">
+            <div class="col-12">
+                <div class="info-section">
+                    <div class="info-section-title">
+                        数据文件
+                        <div>
+                            <a href="{{ url_for('datasources.edit_data_source', source_id=source.id) }}" class="btn btn-primary btn-sm">
+                                <i class="bi bi-upload"></i> 上传更多文件
+                            </a>
+                            {% if source_files|length > 0 and source_files[0].id %}
+                            <a href="{{ url_for('datasources.preview_data_source', source_id=source.id) }}" class="btn btn-info btn-sm ms-2">
+                                <i class="bi bi-eye"></i> 预览主文件数据
+                            </a>
+                            {% endif %}
+                            <!-- 水印管理按钮 - 仅管理员可见 -->
+                            {% if current_user.role == 'admin' %}
+                            <div class="btn-group ms-2" role="group">
+                                <a href="{{ url_for('datasources.watermark_settings', source_id=source.id) }}" 
+                                   class="btn btn-outline-success btn-sm" title="配置数据源水印">
+                                    <i class="bi bi-shield-plus"></i> 水印设置
+                                </a>
+                                <a href="{{ url_for('datasources.watermark_extract', source_id=source.id) }}" 
+                                   class="btn btn-outline-warning btn-sm" title="验证文件水印">
+                                    <i class="bi bi-shield-check"></i> 水印验证
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="info-section-content">
+                        {% if source_files %}
+                            <div class="file-table">
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 40%">文件名</th>
+                                                <th style="width: 20%">类型</th>
+                                                <th style="width: 10%">大小</th>
+                                                <th style="width: 30%">操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for file in source_files %}
+                                            <tr>
+                                                <td class="align-middle">
+                                                    {% if file.is_main %}<i class="bi bi-star-fill star-icon" title="主文件"></i>{% endif %}
+                                                    {{ file.filename }}
+                                                </td>
+                                                <td class="align-middle">
+                                                    {% if file.file_type == 'AUTO' %}
+                                                        <span class="badge bg-success file-badge">自动识别</span>
+                                                    {% elif file.file_type == 'DOCUMENT' %}
+                                                        <span class="badge file-badge" style="background-color: #fd7e14;">文档</span>
+                                                    {% elif file.file_type == 'API' %}
+                                                        <span class="badge bg-secondary file-badge">API</span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary file-badge">{{ file.file_type }}</span>
+                                                    {% endif %}
+                                                    <span class="ms-1">{{ file.file_format }}</span>
+                                                </td>
+                                                <td class="align-middle">{{ file.size_str }}</td>
+                                                <td>
+                                                    <div class="btn-group">
+                                                        <a href="{{ url_for('datasources.download_data_source_file_by_id', file_id=file.id) }}" class="btn btn-outline-primary btn-sm" title="下载">
+                                                            <i class="bi bi-download"></i>
+                                                        </a>
+                                                        <a href="{{ url_for('datasources.preview_specific_data_source_file', source_id=source.id, file_id=file.id) }}" class="btn btn-outline-info btn-sm" title="预览">
+                                                            <i class="bi bi-eye"></i>
+                                                        </a>
+                                                        {% if not file.is_main %}
+                                                            <form action="{{ url_for('datasources.set_main_file', file_id=file.id) }}" method="post" style="display:inline;">
+                                                                {% if csrf_token is defined %}
+                                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                                {% endif %}
+                                                                <button type="submit" class="btn btn-outline-warning btn-sm" title="设为主文件">
+                                                                    <i class="bi bi-star"></i>
+                                                                </button>
+                                                            </form>
+                                                            <form action="{{ url_for('datasources.delete_data_source_file', file_id=file.id) }}" method="post" style="display:inline;">
+                                                                {% if csrf_token is defined %}
+                                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                                {% endif %}
+                                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="删除文件" onclick="return confirm('确定要删除此文件吗？');">
+                                                                    <i class="bi bi-trash"></i>
+                                                                </button>
+                                                            </form>
+                                                        {% endif %}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle me-2"></i> 此数据源没有关联的数据文件
+                            </div>
+                            <form action="{{ url_for('datasources.edit_data_source', source_id=source.id) }}" method="get">
+                                <button type="submit" class="btn btn-outline-primary">
+                                    <i class="bi bi-upload"></i> 上传文件
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 关联数据集 -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="info-section">
+                    <div class="info-section-title">
+                        关联数据集
+                    </div>
+                    <div class="info-section-content">
+                        {% if datasets %}
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>数据集名称</th>
+                                            <th>过滤条件</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for dataset in datasets %}
+                                        <tr>
+                                            <td>{{ dataset.id }}</td>
+                                            <td>{{ dataset.name }}</td>
+                                            <td>
+                                                {% if dataset.filter_criteria %}
+                                                    <code>{{ dataset.filter_criteria }}</code>
+                                                {% else %}
+                                                    <em>无过滤条件</em>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('doctor_view_dataset', dataset_id=dataset.id) }}" class="btn btn-sm btn-outline-info">查看</a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle me-2"></i> 此数据源尚未被任何数据集使用
+                            </div>
+                            <a href="{{ url_for('create_dataset') }}" class="btn btn-outline-primary">
+                                <i class="bi bi-plus-circle"></i> 创建使用此数据源的数据集
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 危险操作区域 -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="info-section border-danger">
+                    <div class="info-section-title bg-danger text-white">
+                        危险操作区域
+                    </div>
+                    <div class="info-section-content">
+                        <h5 class="card-title">删除数据源</h5>
+                        <p class="card-text">此操作将永久删除该数据源及其关联文件，无法恢复。</p>
+                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteSourceModal">
+                            <i class="bi bi-trash"></i> 删除数据源
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteSourceModal" tabindex="-1" aria-labelledby="deleteSourceModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteSourceModalLabel">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>您确定要删除数据源 <strong>{{ source.name }}</strong> 吗？</p>
+                <p class="text-danger">此操作不可逆，将永久删除该数据源及其关联文件。</p>
+                {% if datasets %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i> 警告：此数据源正在被 {{ datasets|length }} 个数据集使用。删除前请先解除关联。
+                    </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <form action="{{ url_for('datasources.delete_data_source', source_id=source.id) }}" method="post">
+                    {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+                    <button type="submit" class="btn btn-danger" {% if datasets %}disabled{% endif %}>确认删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 为描述文本添加换行符转换
+        if (typeof Jinja2 !== 'undefined') {
+            Jinja2.filters.nl2br = function(str) {
+                if (typeof str !== 'string') {
+                    return str;
+                }
+                return str.replace(/\n/g, '<br>');
+            };
+        }
+    });
+</script>
+{% endblock %} 

@@ -1,0 +1,193 @@
+{% extends "clinical_base.html" %}
+{% set use_full_width = True %}
+{% block title %}编辑数据源 - 医学临床科研专病数据管理平台{% endblock %}
+{% block full_width_content %}
+
+<div class="content-title">
+    编辑数据源 <i class="bi bi-database-gear info-icon"></i>
+    <a href="{{ url_for('datasources.data_sources') }}" class="float-end btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回数据源列表
+    </a>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        修改数据源信息
+    </div>
+    <div class="info-box-content">
+        <form action="{{ url_for('datasources.edit_data_source', source_id=source.id) }}" method="POST" enctype="multipart/form-data" class="p-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label for="name" class="form-label">数据源名称</label>
+                <input type="text" class="form-control" id="name" name="name" required value="{{ source.name }}">
+                <div class="form-text">为数据源提供一个清晰、具有描述性的名称，便于日后识别和管理</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="source_type" class="form-label">数据源类型</label>
+                <select class="form-select" id="source_type" name="source_type" required>
+                    <option value="AUTO">自动识别</option>
+                    <option value="structured" {% if source.source_type == 'structured' %}selected{% endif %}>结构化</option>
+                    <option value="semi-structured" {% if source.source_type == 'semi-structured' %}selected{% endif %}>半结构化</option>
+                    <option value="unstructured" {% if source.source_type == 'unstructured' %}selected{% endif %}>非结构化</option>
+                </select>
+                <div class="form-text">选择数据源的基本结构类型，将影响可用的格式选项和处理方式。选择"自动识别"可根据上传的文件自动判断类型。</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="format" class="form-label">数据格式</label>
+                <select class="form-select" id="format" name="format" required>
+                    <option value="AUTO">自动识别</option>
+                    <option value="CSV" {% if source.format == 'CSV' %}selected{% endif %}>CSV</option>
+                    <option value="EXCEL" {% if source.format == 'EXCEL' %}selected{% endif %}>Excel</option>
+                    <option value="JSON" {% if source.format == 'JSON' %}selected{% endif %}>JSON</option>
+                    <option value="XML" {% if source.format == 'XML' %}selected{% endif %}>XML</option>
+                    <option value="SQL" {% if source.format == 'SQL' %}selected{% endif %}>SQL</option>
+                    <option value="DICOM" {% if source.format == 'DICOM' %}selected{% endif %}>DICOM</option>
+                    <option value="HL7" {% if source.format == 'HL7' %}selected{% endif %}>HL7</option>
+                    <option value="FHIR" {% if source.format == 'FHIR' %}selected{% endif %}>FHIR</option>
+                    <option value="TEXT" {% if source.format == 'TEXT' %}selected{% endif %}>纯文本</option>
+                    <option value="IMAGE" {% if source.format == 'IMAGE' %}selected{% endif %}>图像文件</option>
+                    <option value="AUDIO" {% if source.format == 'AUDIO' %}selected{% endif %}>音频文件</option>
+                    <option value="VIDEO" {% if source.format == 'VIDEO' %}selected{% endif %}>视频文件</option>
+                    <option value="OTHER" {% if source.format == 'OTHER' %}selected{% endif %}>其他</option>
+                </select>
+                <div class="form-text">指定数据的具体格式，系统将根据格式应用相应的解析和处理方法。选择"自动识别"可根据上传的文件自动判断格式。</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="description" class="form-label">描述</label>
+                <textarea class="form-control" id="description" name="description" rows="3">{{ source.description }}</textarea>
+                <div class="form-text">添加关于数据内容、用途、来源等信息的详细描述，有助于其他用户理解数据</div>
+            </div>
+            
+            {% if source_files %}
+            <div class="mb-3">
+                <label class="form-label">现有文件</label>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>文件名</th>
+                                <th>类型</th>
+                                <th>大小</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in source_files %}
+                            <tr>
+                                <td>
+                                    {% if file.is_main %}<i class="bi bi-star-fill text-warning" title="主文件"></i>{% endif %}
+                                    {{ file.filename }}
+                                </td>
+                                <td>
+                                    {% if file.file_type == 'structured' %}
+                                        <span class="badge bg-success">结构化</span>
+                                    {% elif file.file_type == 'semi-structured' %}
+                                        <span class="badge" style="background-color: #fd7e14;">半结构化</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">非结构化</span>
+                                    {% endif %}
+                                    {{ file.file_format }}
+                                </td>
+                                <td>{{ file.size_str }}</td>
+                                <td>
+                                    {% if file.is_main %}
+                                    <span class="badge bg-primary">主文件</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">附加文件</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="form-text">上传新文件不会删除现有文件，您可以在查看页面管理文件。</div>
+            </div>
+            {% endif %}
+            
+            <div class="mb-3">
+                <label for="data_file" class="form-label">添加数据文件（可选，支持多文件）</label>
+                <input class="form-control" type="file" id="data_file" name="data_files" multiple>
+                <div class="form-text">
+                    支持上传多个文件，包括CSV、Excel、JSON、XML、图像、文本等多种格式。最大大小: 100MB/文件。
+                    <br>如果还没有主文件，第一个上传的文件将被设为主文件，系统会根据文件自动识别类型和格式。
+                </div>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ url_for('datasources.view_data_source', source_id=source.id) }}" class="btn btn-secondary me-md-2">取消</a>
+                <button type="submit" class="clinical-button">保存修改</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 类型选择变化时更新格式选项
+        const sourceTypeSelect = document.getElementById('source_type');
+        const formatSelect = document.getElementById('format');
+        
+        // 初始根据当前选择更新格式选项
+        updateFormatOptions(sourceTypeSelect.value);
+        
+        sourceTypeSelect.addEventListener('change', function() {
+            updateFormatOptions(this.value);
+        });
+        
+        function updateFormatOptions(type) {
+            // 保存当前选中的值
+            const currentValue = formatSelect.value;
+            // 清除当前选项
+            formatSelect.innerHTML = '';
+            
+            if (type === 'structured') {
+                addOption(formatSelect, 'CSV', 'CSV');
+                addOption(formatSelect, 'Excel', 'EXCEL');
+                addOption(formatSelect, 'SQL', 'SQL');
+                addOption(formatSelect, 'HTTP API', 'API');
+            } else if (type === 'semi-structured') {
+                addOption(formatSelect, 'JSON', 'JSON');
+                addOption(formatSelect, 'XML', 'XML');
+                addOption(formatSelect, 'HL7', 'HL7');
+                addOption(formatSelect, 'FHIR', 'FHIR');
+            } else { // unstructured
+                addOption(formatSelect, '纯文本', 'TEXT');
+                addOption(formatSelect, 'DICOM', 'DICOM');
+                addOption(formatSelect, '图片文件', 'IMAGE');
+                addOption(formatSelect, '音频文件', 'AUDIO');
+                addOption(formatSelect, '视频文件', 'VIDEO');
+                addOption(formatSelect, '其他', 'OTHER');
+            }
+            
+            // 尝试恢复之前的选择，如果可能的话
+            try {
+                formatSelect.value = currentValue;
+            } catch (e) {
+                // 如果之前的值在新选项中不存在，就选择第一个选项
+                if (formatSelect.options.length > 0) {
+                    formatSelect.selectedIndex = 0;
+                }
+            }
+        }
+        
+        function addOption(selectElement, text, value) {
+            const option = document.createElement('option');
+            option.text = text;
+            option.value = value;
+            
+            // 如果这是当前保存在数据库中的值，就选中它
+            if (value === "{{ source.format }}") {
+                option.selected = true;
+            }
+            
+            selectElement.add(option);
+        }
+    });
+</script>
+{% endblock %} 

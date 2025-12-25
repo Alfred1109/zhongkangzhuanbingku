@@ -1,0 +1,26 @@
+{
+  "analysis_type": "clustering",
+  "timestamp": "2025-06-27T01:24:46.823474",
+  "parameters": {
+    "dataset_id": "1",
+    "variables": [
+      "年龄",
+      "住院天数"
+    ],
+    "algorithm": "DBSCAN",
+    "n_clusters": 3,
+    "eps": 0.41,
+    "min_samples": 5
+  },
+  "meta_info": {
+    "dataset_id": "1",
+    "variables": [
+      "年龄",
+      "住院天数"
+    ],
+    "algorithm": "DBSCAN",
+    "created": "2025-06-27T01:24:46.823467"
+  },
+  "cache_id": "clustering_78b1001bd3e4edf6b8b0998f677a0d91_20250627012446_31fdcda9",
+  "expiry": "2025-07-04T01:24:46.823474"
+}

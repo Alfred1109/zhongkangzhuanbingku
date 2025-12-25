@@ -1,0 +1,648 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}水印验证 - {{ source.name }}{% endblock %}
+
+{% set use_full_width = True %}
+
+{% block extra_css %}
+<style>
+    .extract-form {
+        background-color: #fff;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    
+    .upload-area {
+        border: 2px dashed #dee2e6;
+        border-radius: 8px;
+        padding: 40px;
+        text-align: center;
+        background-color: #f8f9fa;
+        transition: all 0.3s;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .upload-area:hover {
+        border-color: #3498db;
+        background-color: #e3f2fd;
+    }
+    
+    .upload-area.dragover {
+        border-color: #27ae60;
+        background-color: #d4edda;
+    }
+    
+    .upload-icon {
+        font-size: 3rem;
+        color: #6c757d;
+        margin-bottom: 15px;
+    }
+    
+    .file-input {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+    
+    .result-box {
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 20px;
+        border: 1px solid;
+    }
+    
+    .result-success {
+        background-color: #d1f2eb;
+        border-color: #28a745;
+        color: #155724;
+    }
+    
+    .result-error {
+        background-color: #f8d7da;
+        border-color: #dc3545;
+        color: #721c24;
+    }
+    
+    .algorithm-option {
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .algorithm-option:hover {
+        border-color: #3498db;
+        background-color: #f8f9fa;
+    }
+    
+    .algorithm-option.selected {
+        border-color: #3498db;
+        background-color: #e3f2fd;
+    }
+    
+    .algorithm-option input[type="radio"] {
+        margin-right: 10px;
+    }
+    
+    .selected-file {
+        background-color: #e8f5e8;
+        border: 1px solid #28a745;
+        border-radius: 6px;
+        padding: 15px;
+        margin-top: 15px;
+        display: none;
+    }
+    
+    .instructions {
+        background-color: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block full_width_content %}
+<div class="content-title">
+    水印验证 <i class="bi bi-shield-check info-icon"></i>
+    <a href="{{ url_for('datasources.view_data_source', source_id=source.id) }}" class="float-end btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回数据源详情
+    </a>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        {{ source.name }} - 水印验证
+    </div>
+    <div class="info-box-content">
+        <div class="instructions">
+            <h6><i class="bi bi-info-circle"></i> 使用说明</h6>
+            <ul class="mb-0">
+                <li>选择需要验证的文件（支持图像、视频、PDF、Excel格式）</li>
+                <li>如果文件设置了密码保护，请输入正确的密码</li>
+                <li>选择与嵌入时相同的检测算法</li>
+                <li>点击开始验证，系统将提取并显示水印内容</li>
+            </ul>
+        </div>
+        
+        <div class="extract-form">
+            <form method="POST" enctype="multipart/form-data" id="extractForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="row">
+                    <div class="col-md-8">
+                        <!-- 文件上传区域 -->
+                        <div class="mb-4">
+                            <label class="form-label">选择要验证的文件</label>
+                            <div class="upload-area">
+                                <input type="file" id="fileInput" name="file" class="file-input" 
+                                       accept="image/*,video/*,.pdf,.xlsx,.xls" required onchange="showSelectedFile(this)">
+                                <div class="upload-content">
+                                    <i class="bi bi-cloud-upload upload-icon"></i>
+                                    <h5>点击选择文件或拖拽文件到此处</h5>
+                                    <p class="text-muted mb-0">支持图像、视频、PDF、Excel格式</p>
+                                </div>
+                            </div>
+                            
+                            <!-- 显示选中的文件 -->
+                            <div class="selected-file" id="selectedFile">
+                                <i class="bi bi-file-earmark-check text-success"></i>
+                                <strong>已选择文件：</strong><span id="fileName"></span>
+                                <button type="button" class="btn btn-sm btn-outline-danger float-end" onclick="clearSelectedFile()">
+                                    <i class="bi bi-x"></i> 重新选择
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- 密码输入 -->
+                        <div class="mb-4">
+                            <label class="form-label">解密密码（如有）</label>
+                            <input type="password" class="form-control" name="password" 
+                                   placeholder="如果水印设置了密码保护，请输入密码">
+                            <div class="form-text">如果水印没有设置密码，请留空</div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <!-- 算法选择 -->
+                        <div class="mb-4">
+                            <label class="form-label">检测算法</label>
+                            
+                            <div class="algorithm-option selected">
+                                <input type="radio" name="algorithm" id="extract_dct" value="DCT" checked>
+                                <label for="extract_dct" class="mb-0">
+                                    <strong>DCT算法</strong><br>
+                                    <small class="text-muted">默认推荐</small>
+                                </label>
+                            </div>
+                            
+                            <div class="algorithm-option">
+                                <input type="radio" name="algorithm" id="extract_dwt" value="DWT">
+                                <label for="extract_dwt" class="mb-0">
+                                    <strong>DWT算法</strong><br>
+                                    <small class="text-muted">小波变换</small>
+                                </label>
+                            </div>
+                            
+                            <div class="form-text">请选择与嵌入时相同的算法</div>
+                        </div>
+                        
+                        <!-- 提交按钮 -->
+                        <button type="submit" class="btn btn-primary btn-lg w-100" id="submitBtn">
+                            <i class="bi bi-search"></i> 开始验证
+                        </button>
+                    </div>
+                </div>
+            </form>
+            
+            <!-- 验证结果 -->
+            {% if result %}
+            <div class="result-box {{ 'result-success' if result.success else 'result-error' }}">
+                <h5>
+                    {% if result.success %}
+                        <i class="bi bi-check-circle"></i> 验证成功
+                    {% else %}
+                        <i class="bi bi-x-circle"></i> 验证失败
+                    {% endif %}
+                </h5>
+                
+                {% if result.success %}
+                    <div class="mt-3">
+                        <strong>检测到的水印内容：</strong>
+                        <div class="bg-white p-3 mt-2 border rounded">
+                            <code>{{ result.watermark_text }}</code>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i> 
+                            此水印信息证明文件来源于本系统，且未被篡改
+                        </small>
+                    </div>
+                {% else %}
+                    <div class="mb-3">
+                        <strong>{{ result.message }}</strong>
+                    </div>
+                    
+                    <!-- 详细诊断结果 -->
+                    {% if result.detailed_reasons %}
+                    <div class="mt-3">
+                        <h6><i class="bi bi-list-check"></i> 详细诊断结果：</h6>
+                        <div class="bg-white p-3 border rounded">
+                            {% for reason in result.detailed_reasons %}
+                            <div class="d-flex align-items-start mb-2">
+                                <div class="me-2">
+                                    {% if reason.startswith('✅') %}
+                                        <i class="bi bi-check-circle text-success"></i>
+                                    {% elif reason.startswith('❌') %}
+                                        <i class="bi bi-x-circle text-danger"></i>
+                                    {% elif reason.startswith('⚠️') %}
+                                        <i class="bi bi-exclamation-triangle text-warning"></i>
+                                    {% elif reason.startswith('ℹ️') %}
+                                        <i class="bi bi-info-circle text-info"></i>
+                                    {% elif reason.startswith('❓') %}
+                                        <i class="bi bi-question-circle text-secondary"></i>
+                                    {% endif %}
+                                </div>
+                                <div>{{ reason | replace('✅ ', '') | replace('❌ ', '') | replace('⚠️ ', '') | replace('ℹ️ ', '') | replace('❓ ', '') }}</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- 建议措施 -->
+                    {% if result.suggestions %}
+                    <div class="mt-3">
+                        <h6><i class="bi bi-lightbulb"></i> 建议措施：</h6>
+                        <div class="bg-light p-3 border rounded">
+                            <ul class="mb-0">
+                                {% for suggestion in result.suggestions %}
+                                <li>{{ suggestion }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- 兜底的通用可能原因 -->
+                    {% if not result.detailed_reasons %}
+                    <p class="mb-0">
+                        未检测到有效水印。可能的原因：
+                    </p>
+                    <ul class="mt-2 mb-0">
+                        <li>文件未嵌入水印</li>
+                        <li>密码错误</li>
+                        <li>算法选择错误</li>
+                        <li>文件已被修改或损坏</li>
+                    </ul>
+                    {% endif %}
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 文件选择处理
+function showSelectedFile(input) {
+    const selectedFile = document.getElementById('selectedFile');
+    const fileName = document.getElementById('fileName');
+    const uploadArea = document.querySelector('.upload-area');
+    
+    if (input.files && input.files[0]) {
+        fileName.textContent = input.files[0].name;
+        selectedFile.style.display = 'block';
+        uploadArea.style.display = 'none';
+    }
+}
+
+function clearSelectedFile() {
+    const selectedFile = document.getElementById('selectedFile');
+    const uploadArea = document.querySelector('.upload-area');
+    const fileInput = document.getElementById('fileInput');
+    
+    fileInput.value = '';
+    selectedFile.style.display = 'none';
+    uploadArea.style.display = 'block';
+}
+
+// 算法选择样式切换
+document.addEventListener('DOMContentLoaded', function() {
+    const algorithmOptions = document.querySelectorAll('.algorithm-option');
+    
+    algorithmOptions.forEach(option => {
+        option.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) {
+                radio.checked = true;
+                
+                // 更新选中状态样式
+                algorithmOptions.forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+            }
+        });
+    });
+});
+
+// 拖拽上传支持
+const uploadArea = document.querySelector('.upload-area');
+const fileInput = document.getElementById('fileInput');
+
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    uploadArea.addEventListener(eventName, preventDefaults, false);
+    document.body.addEventListener(eventName, preventDefaults, false);
+});
+
+['dragenter', 'dragover'].forEach(eventName => {
+    uploadArea.addEventListener(eventName, highlight, false);
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    uploadArea.addEventListener(eventName, unhighlight, false);
+});
+
+uploadArea.addEventListener('drop', handleDrop, false);
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+function highlight(e) {
+    uploadArea.classList.add('dragover');
+}
+
+function unhighlight(e) {
+    uploadArea.classList.remove('dragover');
+}
+
+function handleDrop(e) {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    
+    if (files.length > 0) {
+        fileInput.files = files;
+        showSelectedFile(fileInput);
+    }
+}
+
+// 表单提交处理 - 增强版本，包含超时处理和错误恢复
+document.getElementById('extractForm').addEventListener('submit', function(e) {
+    e.preventDefault(); // 阻止默认提交
+    
+    const submitBtn = document.getElementById('submitBtn');
+    const form = this;
+    
+    // 检查是否已经在提交中，防止重复提交
+    if (submitBtn.disabled) {
+        console.log('表单已在提交中，忽略重复提交');
+        return;
+    }
+    
+    // 验证表单
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+    
+    // 检查文件是否已选择
+    const fileInput = document.getElementById('fileInput');
+    if (!fileInput.files || fileInput.files.length === 0) {
+        alert('请选择要验证的文件');
+        return;
+    }
+    
+    // 检查文件大小
+    const file = fileInput.files[0];
+    const maxSize = 50 * 1024 * 1024; // 50MB
+    if (file.size > maxSize) {
+        alert(`文件过大：${(file.size / 1024 / 1024).toFixed(2)}MB，最大支持50MB`);
+        return;
+    }
+    
+    // 检查文件类型
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/bmp', 'image/tiff'];
+    if (!allowedTypes.includes(file.type)) {
+        alert('不支持的文件类型，请选择JPEG、PNG、BMP或TIFF格式的图像文件');
+        return;
+    }
+    
+    // 保存原始按钮文本
+    const originalBtnText = submitBtn.innerHTML;
+    
+    // 禁用按钮，显示加载状态
+    submitBtn.disabled = true;
+    let progressDots = 0;
+    
+    // 创建进度指示器
+    const updateProgress = () => {
+        progressDots = (progressDots + 1) % 4;
+        const dots = '.'.repeat(progressDots);
+        submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status"></span> 验证中${dots}`;
+    };
+    
+    updateProgress();
+    const progressInterval = setInterval(updateProgress, 500);
+    
+    // 创建超时处理
+    const timeoutDuration = 120000; // 2分钟超时
+    let hasResponse = false;
+    
+    const timeoutHandler = setTimeout(() => {
+        if (!hasResponse) {
+            hasResponse = true;
+            clearInterval(progressInterval);
+            
+            // 恢复按钮状态
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnText;
+            
+            // 显示超时错误
+            showErrorMessage('水印验证超时，请检查文件大小和网络连接，然后重试');
+        }
+    }, timeoutDuration);
+    
+    // 创建FormData
+    const formData = new FormData(form);
+    
+    // 发送请求
+    fetch(form.action, {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+        // 添加请求头
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => {
+        // 检查响应状态
+        if (!hasResponse) {
+            hasResponse = true;
+            clearTimeout(timeoutHandler);
+            clearInterval(progressInterval);
+        }
+        
+        // 检查是否为空响应（ERR_EMPTY_RESPONSE的情况）
+        if (response.status === 0 || response.status === 200 && response.headers.get('content-length') === '0') {
+            throw new Error('服务器未返回任何响应，可能是内部错误导致的');
+        }
+        
+        if (!response.ok) {
+            throw new Error(`服务器响应错误：HTTP ${response.status}`);
+        }
+        
+        // 检查响应类型
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            // JSON响应，可能是错误信息
+            return response.json().then(data => {
+                if (data.success === false) {
+                    throw new Error(data.message || '验证失败');
+                }
+                throw new Error('意外的JSON响应');
+            });
+        } else if (contentType && contentType.includes('text/html')) {
+            // HTML响应，正常情况
+            return response.text();
+        } else {
+            throw new Error('意外的响应类型');
+        }
+    })
+    .then(html => {
+        // 成功收到HTML响应，刷新页面内容
+        if (typeof html === 'string') {
+            // 解析响应HTML并更新页面
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            
+            // 查找验证结果部分
+            const resultSection = doc.querySelector('.result-box');
+            const currentResultSection = document.querySelector('.result-box');
+            
+            if (resultSection) {
+                // 更新结果显示
+                if (currentResultSection) {
+                    currentResultSection.replaceWith(resultSection);
+                } else {
+                    // 如果当前页面没有结果区域，在表单后插入
+                    form.insertAdjacentElement('afterend', resultSection);
+                }
+                
+                // 滚动到结果区域
+                resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+                // 如果没有找到结果区域，可能是发生了错误
+                showErrorMessage('验证完成，但无法显示结果。请刷新页面重试。');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('水印验证请求失败:', error);
+        
+        if (!hasResponse) {
+            hasResponse = true;
+            clearTimeout(timeoutHandler);
+            clearInterval(progressInterval);
+        }
+        
+        // 根据不同的错误类型显示不同的错误信息
+        let errorMessage = '水印验证失败';
+        
+        if (error.message.includes('未返回任何响应') || error.message.includes('ERR_EMPTY_RESPONSE')) {
+            errorMessage = '服务器处理过程中发生错误，请检查文件是否损坏或尝试使用其他文件';
+        } else if (error.message.includes('超时') || error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+            errorMessage = '网络连接超时，请检查网络连接或稍后重试';
+        } else if (error.message.includes('HTTP')) {
+            errorMessage = `服务器错误：${error.message}`;
+        } else {
+            errorMessage = `验证失败：${error.message}`;
+        }
+        
+        showErrorMessage(errorMessage);
+    })
+    .finally(() => {
+        // 确保清理资源并恢复按钮状态
+        if (!hasResponse) {
+            hasResponse = true;
+        }
+        
+        clearTimeout(timeoutHandler);
+        clearInterval(progressInterval);
+        
+        // 恢复按钮状态
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnText;
+    });
+});
+
+// 错误消息显示函数
+function showErrorMessage(message) {
+    // 移除可能存在的旧错误消息
+    const oldError = document.querySelector('.error-message-custom');
+    if (oldError) {
+        oldError.remove();
+    }
+    
+    // 创建错误消息元素
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'alert alert-danger error-message-custom mt-3';
+    errorDiv.innerHTML = `
+        <div class="d-flex align-items-center">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <div>
+                <strong>验证失败</strong><br>
+                ${message}
+            </div>
+        </div>
+        <button type="button" class="btn-close" aria-label="关闭" onclick="this.parentElement.remove()"></button>
+    `;
+    
+    // 在表单后插入错误消息
+    const form = document.getElementById('extractForm');
+    form.insertAdjacentElement('afterend', errorDiv);
+    
+    // 滚动到错误消息
+    errorDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    
+    // 10秒后自动隐藏
+    setTimeout(() => {
+        if (errorDiv.parentElement) {
+            errorDiv.remove();
+        }
+    }, 10000);
+}
+
+// 为已存在的uploadArea添加额外的视觉反馈
+if (uploadArea) {
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.style.backgroundColor = '#e3f2fd';
+        this.style.borderColor = '#2196f3';
+    });
+    
+    uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.style.backgroundColor = '';
+        this.style.borderColor = '';
+    });
+    
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.style.backgroundColor = '';
+        this.style.borderColor = '';
+    });
+}
+
+// 添加页面可见性变化检测，防止后台标签页中的长时间请求
+document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+        console.log('页面变为后台，如有正在进行的验证请求，建议重新验证');
+    }
+});
+
+// 添加网络状态检测
+window.addEventListener('online', function() {
+    console.log('网络连接已恢复');
+});
+
+window.addEventListener('offline', function() {
+    console.log('网络连接已断开');
+    showErrorMessage('网络连接已断开，请检查网络连接后重试');
+});
+</script>
+{% endblock %} 

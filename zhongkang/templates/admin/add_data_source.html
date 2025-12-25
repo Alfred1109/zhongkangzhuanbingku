@@ -1,0 +1,279 @@
+{% extends "clinical_base.html" %}
+
+{% block title %}添加数据源 - 医学临床科研专病数据管理平台{% endblock %}
+{% set use_full_width = True %}
+{% block full_width_content %}
+<div class="content-title">
+    添加数据源 <i class="bi bi-database-add info-icon"></i>
+    <a href="{{ url_for('datasources.data_sources') }}" class="float-end btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回数据源列表
+    </a>
+</div>
+
+<div class="clinical-info-box">
+    <div class="info-box-title">
+        填写数据源信息
+    </div>
+    <div class="info-box-content">
+        <form action="{{ url_for('datasources.add_data_source') }}" method="POST" enctype="multipart/form-data" class="p-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label for="name" class="form-label">数据源名称</label>
+                <input type="text" class="form-control" id="name" name="name" required>
+                <div class="form-text">为数据源提供一个清晰、具有描述性的名称，便于日后识别和管理</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="source_type" class="form-label">数据源类型</label>
+                <select class="form-select" id="source_type" name="source_type" required>
+                    <option value="AUTO" selected>自动识别</option>
+                    <option value="DOCUMENT">文档</option>
+                    <option value="API">API</option>
+                </select>
+                <div class="form-text">选择数据源的基本结构类型，将影响可用的格式选项和处理方式。选择"自动识别"可根据上传的文件自动判断类型。</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="format" class="form-label">数据格式</label>
+                <select class="form-select" id="format" name="format" required>
+                    <option value="AUTO" selected>自动识别</option>
+                </select>
+                <div class="form-text">指定数据的具体格式，系统将根据格式应用相应的解析和处理方法。选择"自动识别"可根据上传的文件自动判断格式。</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="description" class="form-label">描述</label>
+                <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                <div class="form-text">添加关于数据内容、用途、来源等信息的详细描述，有助于其他用户理解数据</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="data_file" class="form-label">上传数据文件（可选，支持多文件）</label>
+                <input class="form-control" type="file" id="data_file" name="data_files" multiple>
+                <div class="form-text">
+                    支持上传多个文件，包括CSV、Excel、JSON、XML、图像、文本等多种格式。最大大小: 100MB/文件。
+                    <br>第一个上传的文件将被设为主文件，系统会根据文件自动识别类型和格式。
+                </div>
+            </div>
+            
+            <div class="mb-3 form-check">
+                <input type="checkbox" class="form-check-input" id="processImmediately" name="process_immediately">
+                <label class="form-check-label" for="processImmediately">上传后立即处理数据</label>
+                <div class="form-text mt-1">选中此项将在添加后立即解析和处理数据文件，便于快速查看和使用数据</div>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ url_for('datasources.data_sources') }}" class="btn btn-secondary me-md-2">取消</a>
+                <button type="submit" class="clinical-button">添加数据源</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="clinical-info-box mt-4">
+    <div class="info-box-title">
+        数据源说明
+    </div>
+    <div class="info-box-content p-3">
+        <h5>不同类型数据源的说明</h5>
+        <div class="row mt-3">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        自动识别
+                    </div>
+                    <div class="card-body">
+                        <p>系统会根据上传文件的后缀名和内容自动识别数据源类型。</p>
+                        <p>示例：根据上传的文件类型自动判断为文档或API</p>
+                        <p><strong>优势：</strong>简单便捷，无需手动选择</p>
+                        <p><strong>适用场景：</strong>不确定数据类型或混合类型数据</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header" style="background-color: #fd7e14; color: white;">
+                        文档
+                    </div>
+                    <div class="card-body">
+                        <p>各种文档类型的数据，包括表格、文本、图像、音视频等。</p>
+                        <p>示例：Excel文件、CSV文件、PDF文档、图像文件</p>
+                        <p><strong>优势：</strong>直观易读，内容完整</p>
+                        <p><strong>适用场景：</strong>患者基本信息、实验室检查结果、医学影像</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        API
+                    </div>
+                    <div class="card-body">
+                        <p>通过API接口获取的数据，通常为JSON或XML格式。</p>
+                        <p>示例：JSON文件、XML文档、SQL数据</p>
+                        <p><strong>优势：</strong>结构清晰，易于程序处理</p>
+                        <p><strong>适用场景：</strong>外部系统集成、数据交换、自动化处理</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="clinical-info-box mt-4">
+    <div class="info-box-title">
+        数据源统计与使用建议
+    </div>
+    <div class="info-box-content p-3">
+        <div class="row">
+            <div class="col-md-6">
+                <h5>数据源使用建议</h5>
+                <ul class="list-group">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        选择合适的数据格式
+                        <span class="badge bg-primary rounded-pill"><i class="bi bi-check-circle"></i></span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        确保数据完整性和准确性
+                        <span class="badge bg-primary rounded-pill"><i class="bi bi-check-circle"></i></span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        添加详细的数据描述
+                        <span class="badge bg-primary rounded-pill"><i class="bi bi-check-circle"></i></span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        考虑数据隐私保护
+                        <span class="badge bg-primary rounded-pill"><i class="bi bi-shield-check"></i></span>
+                    </li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h5>常见数据格式支持情况</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>数据格式</th>
+                                <th>支持程度</th>
+                                <th>处理速度</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>CSV/Excel</td>
+                                <td>完全支持</td>
+                                <td>快速</td>
+                            </tr>
+                            <tr>
+                                <td>JSON/XML</td>
+                                <td>完全支持</td>
+                                <td>中等</td>
+                            </tr>
+                            <tr>
+                                <td>SQL数据</td>
+                                <td>完全支持</td>
+                                <td>快速</td>
+                            </tr>
+                            <tr>
+                                <td>DICOM</td>
+                                <td>部分支持</td>
+                                <td>较慢</td>
+                            </tr>
+                            <tr>
+                                <td>HL7/FHIR</td>
+                                <td>部分支持</td>
+                                <td>中等</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 类型选择变化时更新格式选项
+        const sourceTypeSelect = document.getElementById('source_type');
+        const formatSelect = document.getElementById('format');
+        const fileInput = document.getElementById('data_file');
+        const processCheckbox = document.getElementById('processImmediately');
+        
+        // 初始根据当前选择更新格式选项
+        updateFormatOptions(sourceTypeSelect.value);
+        
+        sourceTypeSelect.addEventListener('change', function() {
+            updateFormatOptions(this.value);
+        });
+        
+        // 当文件输入变化时，如果有选择文件，就自动勾选"立即处理"选项
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                processCheckbox.checked = true;
+            }
+        });
+        
+        // 更新格式选项函数
+        function updateFormatOptions(sourceType) {
+            // 清除当前选项
+            formatSelect.innerHTML = '';
+            
+            // 添加自动识别选项
+            const autoOption = document.createElement('option');
+            autoOption.value = 'AUTO';
+            autoOption.textContent = '自动识别';
+            autoOption.selected = true;
+            formatSelect.appendChild(autoOption);
+            
+            // 根据源类型添加不同选项
+            if (sourceType === 'AUTO' || sourceType === '') {
+                // 添加所有格式
+                addOption('CSV', 'CSV');
+                addOption('EXCEL', 'Excel');
+                addOption('JSON', 'JSON');
+                addOption('XML', 'XML');
+                addOption('SQL', 'SQL');
+                addOption('TEXT', '纯文本');
+                addOption('PDF', 'PDF');
+                addOption('DOCUMENT', '文档');
+                addOption('IMAGE', '图像文件');
+                addOption('DICOM', 'DICOM');
+                addOption('AUDIO', '音频文件');
+                addOption('VIDEO', '视频文件');
+                addOption('HTML', 'HTML');
+                addOption('OTHER', '其他');
+            } 
+            else if (sourceType === 'DOCUMENT') {
+                // 添加文档相关格式
+                addOption('CSV', 'CSV');
+                addOption('EXCEL', 'Excel');
+                addOption('TEXT', '纯文本');
+                addOption('PDF', 'PDF');
+                addOption('DOCUMENT', '文档');
+                addOption('IMAGE', '图像文件');
+                addOption('DICOM', 'DICOM');
+                addOption('AUDIO', '音频文件');
+                addOption('VIDEO', '视频文件');
+                addOption('HTML', 'HTML');
+            }
+            else if (sourceType === 'API') {
+                // 添加API相关格式
+                addOption('JSON', 'JSON');
+                addOption('XML', 'XML');
+                addOption('SQL', 'SQL');
+            }
+        }
+        
+        // 辅助函数：添加选项
+        function addOption(value, text) {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = text;
+            formatSelect.appendChild(option);
+        }
+    });
+</script>
+{% endblock %} 

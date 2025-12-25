@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header text-center">
+                <h1 class="mb-0">
+                    <i class="fas fa-shield-alt"></i> 数字水印系统
+                </h1>
+                <p class="mb-0 mt-2">安全、高效的多媒体水印解决方案</p>
+            </div>
+            <div class="card-body p-5">
+                <div class="row text-center">
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <i class="fas fa-plus-circle text-primary" style="font-size: 3rem;"></i>
+                                </div>
+                                <h4>嵌入水印</h4>
+                                <p class="text-muted">为您的图片、视频、PDF文件添加数字水印，保护版权</p>
+                                <ul class="list-unstyled text-start">
+                                    <li><i class="fas fa-check text-success"></i> 支持多种文件格式</li>
+                                    <li><i class="fas fa-check text-success"></i> AES-256加密保护</li>
+                                    <li><i class="fas fa-check text-success"></i> 可调节水印强度</li>
+                                    <li><i class="fas fa-check text-success"></i> 高质量输出</li>
+                                </ul>
+                                <a href="{{ url_for('embed_watermark') }}" class="btn btn-primary">
+                                    <i class="fas fa-plus"></i> 开始嵌入
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <i class="fas fa-search text-success" style="font-size: 3rem;"></i>
+                                </div>
+                                <h4>提取水印</h4>
+                                <p class="text-muted">从含水印的文件中提取隐藏的水印信息</p>
+                                <ul class="list-unstyled text-start">
+                                    <li><i class="fas fa-check text-success"></i> 盲检测技术</li>
+                                    <li><i class="fas fa-check text-success"></i> 密码验证保护</li>
+                                    <li><i class="fas fa-check text-success"></i> 抗攻击能力强</li>
+                                    <li><i class="fas fa-check text-success"></i> 快速精确提取</li>
+                                </ul>
+                                <a href="{{ url_for('extract_watermark') }}" class="btn btn-success">
+                                    <i class="fas fa-search"></i> 开始提取
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-5">
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <h3 class="text-center mb-4">
+                            <i class="fas fa-cogs"></i> 技术特性
+                        </h3>
+                        <div class="row">
+                            <div class="col-md-3 text-center mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-images text-primary mb-2" style="font-size: 2rem;"></i>
+                                    <h6>多格式支持</h6>
+                                    <small class="text-muted">JPG, PNG, BMP, TIFF<br>MP4, AVI, MOV, PDF</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-lock text-warning mb-2" style="font-size: 2rem;"></i>
+                                    <h6>安全加密</h6>
+                                    <small class="text-muted">AES-256加密<br>PBKDF2密钥派生</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-bolt text-success mb-2" style="font-size: 2rem;"></i>
+                                    <h6>高性能处理</h6>
+                                    <small class="text-muted">DCT/DWT算法<br>频域水印技术</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-shield-alt text-info mb-2" style="font-size: 2rem;"></i>
+                                    <h6>鲁棒性强</h6>
+                                    <small class="text-muted">抗压缩、缩放<br>多次传输稳定</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
